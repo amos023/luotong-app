@@ -960,7 +960,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.87<br>
+                    满卷时间计算工具 v1.88<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1378,6 +1378,9 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.88', date: '2026-11-29', items: [
+    '修复：手动改某车的位号或时间后，这一车已自动填充的位号不再跟着重排（只影响当前车）'
+  ]},
   { version: 'v1.87', date: '2026-11-29', items: [
     '调整：启动时的加载遮罩淡出更快，切后台回来重建时的过渡更短',
     '更新：批号预设改为 C9856C、C9855C、C5230F、C7230F、C258F、C2158F 六组，都带批号，旧的 55/70/40/20 无批号预设已移除',
@@ -2984,7 +2987,10 @@ const Scheduler = {
     // 方向由顶栏箭头手动决定，按模板记住；反向开启时固定从上往下
     const dir = Reverse.on() ? 'forward' : (T().globalDirection === 'forward' ? 'forward' : 'backward');
     Scheduler._dir = dir;   // 供空位填充复用同一方向
-    for(let c = from; c < CFG.CARS; c++){ if(!CarLock.isLocked(c)) Scheduler.clearAutoFill(c); }
+    /* 手动改过的车固定位号：不再每轮还原重填，其他车保持原样 */
+    for(let c = from; c < CFG.CARS; c++){
+      if(!CarLock.isLocked(c) && !T()['freezeFill_v' + c]) Scheduler.clearAutoFill(c);
+    }
     for(let c = from; c < CFG.CARS; c++){
       if(CarLock.isLocked(c)) continue;
       for(let s = 0; s < CFG.SUBS; s++){
@@ -3151,15 +3157,16 @@ const Scheduler = {
       const titleEl = $(`title_${v}_s${s}_i1`);
       const startEl = $(`start_${v}_s${s}_i1`);
       if(!titleEl || !startEl) continue;
+      const frozen = !!d['freezeFill_v' + carIdx];
       const title = titleEl.value.trim();
       /* 位号被手动删空：这一排算空位，等填充分配位号 */
       if(!title){
-        if(!Flags.isManualClear(carIdx, s) && !d['noFill_v' + carIdx + '_s' + s]) empty.push({sIdx: s});
+        if(!Flags.isManualClear(carIdx, s) && !d['noFill_v' + carIdx + '_s' + s] && !(frozen && d[fk.autoFill(carIdx, s)])) empty.push({sIdx: s});
         continue;
       }
       const absSec = Scheduler.absSecOf(startEl.value);
       if(absSec !== null) valid.push({title, absSec, sIdx: s});
-      else if(!Flags.isManualClear(carIdx, s) && !d['noFill_v' + carIdx + '_s' + s]) empty.push({sIdx: s});
+      else if(!Flags.isManualClear(carIdx, s) && !d['noFill_v' + carIdx + '_s' + s] && !(frozen && d[fk.autoFill(carIdx, s)])) empty.push({sIdx: s});
     }
     if(!empty.length || !valid.length) return;
 
@@ -3793,8 +3800,13 @@ const App = {
       }
     }
     /* 开启：第一车是总开关，点开就全部打开；关闭：只关当前这一车 */
-    if(newVal && carIdx === 0){ for(let c = 0; c < CFG.CARS; c++) Flags.emptyFill(c, true); }
-    else { Flags.emptyFill(carIdx, newVal); }
+    if(newVal && carIdx === 0){
+      for(let c = 0; c < CFG.CARS; c++){ Flags.emptyFill(c, true); delete T()['freezeFill_v' + c]; }
+    }
+    else {
+      Flags.emptyFill(carIdx, newVal);
+      if(newVal) delete T()['freezeFill_v' + carIdx];
+    }
     Renderer.updateEmptySlotBtns();
     Scheduler.updateFrom(carIdx);
     Store.save();
@@ -4689,6 +4701,7 @@ const Events = {
     if(role === 'start'){
       el._dirty = true;
       const _c = +el.dataset.car, _s = +el.dataset.s;
+      T()['freezeFill_v' + _c] = true;   /* 手动改过这一车：位号固定，不再被重排 */
       delete T()[fk.autoFill(_c, _s)];
       /* 时间被删空：这一排不再参与空位填充，位号不会被重排；重新填上时间就恢复 */
       const _v = String(el.value || '').trim();
@@ -4710,6 +4723,7 @@ const Events = {
   onTitleInput(el){
     const c = +el.dataset.car, s = +el.dataset.s;
     const v = pref(c);
+    T()['freezeFill_v' + c] = true;   /* 手动改过这一车：位号固定，不再被重排 */
     delete T()[fk.autoFill(c, s)];
     /* 位号被删空：重新作为空位，允许填充补位 */
     if(!String(el.value || '').trim()) delete T()['noFill_v' + c + '_s' + s];
