@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{background:#f2f2f7;margin:0;padding:0;color:#333;font-size:13px;overflow:hidden;-webkit-tap-highlight-color:transparent}
-#loading-mask{position:fixed;top:0;left:0;width:100%;height:100%;background:#f2f2f7;z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:16px;font-weight:bold;color:#007aff;transition:opacity .3s ease}
+#loading-mask{position:fixed;top:0;left:0;width:100%;height:100%;background:#f2f2f7;z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:16px;font-weight:bold;color:#007aff;transition:opacity .2s ease}
 #loading-mask.hidden{opacity:0;pointer-events:none}
 .lock-banner{display:none;background:#ff3b30;color:#fff;text-align:center;padding:10px;font-weight:bold;font-size:14px}
 .lock-banner.active{display:block}
@@ -960,7 +960,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.86<br>
+                    满卷时间计算工具 v1.87<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1378,6 +1378,14 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.87', date: '2026-11-29', items: [
+    '调整：启动时的加载遮罩淡出更快，切后台回来重建时的过渡更短',
+    '更新：批号预设改为 C9856C、C9855C、C5230F、C7230F、C258F、C2158F 六组，都带批号，旧的 55/70/40/20 无批号预设已移除',
+    '调整：数据缺失或损坏时不再自动拿快照覆盖内容，改为顶部提示条，恢复与否由你决定',
+    '调整：点 × 清空或删掉时间后该排不再参与填充、位号保持不动；手动把位号删空则重新算空位',
+    '调整：空位填充开关开启时第一车为总开关（全部打开），关闭只关当前这一车',
+    '修复：长按位号看时间来源时，先显示本车同一位号里的上一排，不再直接跳到前一辆车'
+  ]},
   { version: 'v1.86', date: '2026-11-28', items: [
     '修复：车头个数低于批号里的个数时不标红，现在只要比批号个数小就显示红色'
   ]},
@@ -2366,17 +2374,11 @@ const Store = {
     }
 
     if(broken){
-      // 异常：尝试自动恢复，这不会误伤"主动清空"的场景
-      const snap = Store.findSnapshot();
-      if(snap){
-        S.data = snap.data;
-        Store.initDefaults();
-        try { localStorage.setItem(CFG.KEY.ALL, JSON.stringify(S.data)); } catch(e){}
-        setTimeout(() => showToast('数据异常，已自动从快照恢复', 'dup'), 1200);
-        return;
-      }
+      /* 数据异常时不再自动拿快照覆盖内容：起空白数据，顶部给提示条，恢复与否由你决定 */
       S.data = Array.from({length: CFG.TEMPLATES}, () => ({}));
       Store.initDefaults();
+      const snap = Store.findSnapshot();
+      if(snap) setTimeout(() => Store.showRecoverBar(snap, 'broken'), 1200);
       return;
     }
 
@@ -2391,7 +2393,7 @@ const Store = {
     }
   },
   /* 顶部提示条：给出一键恢复，不替用户做决定 */
-  showRecoverBar(snap){
+  showRecoverBar(snap, reason){
     try {
       if(document.getElementById('recoverBar')) return;
       const d = new Date(snap.at || Date.now());
@@ -2402,7 +2404,8 @@ const Store = {
       const bar = document.createElement('div');
       bar.id = 'recoverBar';
       bar.className = 'recover-bar';
-      bar.innerHTML = '<span class="rb-txt">检测到数据为空，快照里有 ' + (mm + '-' + dd + ' ' + hh + ':' + mi) + ' 的数据</span>'
+      const rbHead = reason === 'broken' ? '数据异常，快照里有 ' : '检测到数据为空，快照里有 ';
+      bar.innerHTML = '<span class="rb-txt">' + rbHead + (mm + '-' + dd + ' ' + hh + ':' + mi) + ' 的数据</span>'
         + '<button type="button" class="rb-ok">恢复</button>'
         + '<button type="button" class="rb-no">忽略</button>';
       document.body.appendChild(bar);
@@ -2468,19 +2471,23 @@ const Store = {
     try { S.batchCounts = JSON.parse(localStorage.getItem(CFG.KEY.BATCH_COUNTS) || '{}') || {}; } catch(e){ S.batchCounts = {}; }
     this.seedBatchPresets();
   },
-  BATCH_PRESET_KEY: 'luotong_batch_preset_v1',
+  BATCH_PRESET_KEY: 'luotong_batch_preset_v3',
   BATCH_PRESETS: [
     { name: 'C9856C', denier: '620', pt: '1:13:27', count: '48' },
     { name: 'C9855C', denier: '540', pt: '1:24:58', count: '48' },
-    { name: '__p55', denier: '55', pt: '0:01:58', count: '288' },
-    { name: '__p70', denier: '70', pt: '0:01:51', count: '288' },
-    { name: '__p40', denier: '40', pt: '0:02:42', count: '288' },
-    { name: '__p20', denier: '20', pt: '0:04:55', count: '288' }
+    { name: 'C5230F', denier: '55',  pt: '1:58:00', count: '288' },
+    { name: 'C7230F', denier: '70',  pt: '1:51:23', count: '288' },
+    { name: 'C258F',  denier: '40',  pt: '2:42:00', count: '288' },
+    { name: 'C2158F', denier: '20',  pt: '4:55:28', count: '288' }
   ],
   /* 只在第一次运行时写入预设，之后用户删掉也不会再加回来 */
   seedBatchPresets(){
     try {
       if(localStorage.getItem(this.BATCH_PRESET_KEY) === '1') return;
+      /* 换批次时清掉旧的无批号预设，避免下拉里留一堆 __p55 这类条目 */
+      const LEGACY = ['__p55','__p70','__p40','__p20'];
+      S.batchOpts = S.batchOpts.filter(x => LEGACY.indexOf(x) < 0);
+      LEGACY.forEach(n => { delete S.batchDeniers[n]; delete S.batchPT[n]; delete S.batchCounts[n]; });
       this.BATCH_PRESETS.forEach(p => {
         if(S.batchOpts.indexOf(p.name) < 0) S.batchOpts.push(p.name);
         S.batchDeniers[p.name] = p.denier;
@@ -2755,7 +2762,26 @@ const TimeTip = {
     if(manual){ showToast('手动填入 ' + val, 'dup'); return; }
     const durEl = $('processTime_v0');
     const dur = durEl ? U.toSec(durEl.value) : null;
-    /* 往前找同一视号的来源：先看前一车，再往前逐辆找 */
+    /* 先看本车同一位号里、计算方向上位于这一排之前的排，那是直接来源 */
+    const dir = Reverse.on() ? 'forward' : (T().globalDirection === 'forward' ? 'forward' : 'backward');
+    let up = null;
+    for(let ps = 0; ps < CFG.SUBS; ps++){
+      if(ps === sIdx) continue;
+      const pt = $('title_' + v + '_s' + ps + '_i' + iIdx);
+      const pe = $('start_' + v + '_s' + ps + '_i' + iIdx);
+      if(!pt || !pe) continue;
+      if(String(pt.value || '').trim() !== title) continue;
+      /* backward 从下往上算：排号更大的先算，才算上游；forward 相反 */
+      if(dir === 'forward' ? (ps > sIdx) : (ps < sIdx)) continue;
+      const sec = Scheduler.absSecOf(pe.value);
+      if(sec === null) continue;
+      if(up === null || sec > up.sec) up = { sec: sec, label: '本车 第' + (ps + 1) + '排', val: String(pe.value).trim() };
+    }
+    if(up){
+      showToast('来自 ' + up.label + ' ' + up.val + (dur !== null ? '（工艺 ' + U.fmtTime(dur) + '）' : ''), 'dup');
+      return;
+    }
+    /* 本车没有同一位号的排，再往前逐车找 */
     for(let c = carIdx - 1; c >= 0; c--){
       const pv = pref(c);
       let best = null;
@@ -3126,10 +3152,14 @@ const Scheduler = {
       const startEl = $(`start_${v}_s${s}_i1`);
       if(!titleEl || !startEl) continue;
       const title = titleEl.value.trim();
-      if(!title) continue;
+      /* 位号被手动删空：这一排算空位，等填充分配位号 */
+      if(!title){
+        if(!Flags.isManualClear(carIdx, s) && !d['noFill_v' + carIdx + '_s' + s]) empty.push({sIdx: s});
+        continue;
+      }
       const absSec = Scheduler.absSecOf(startEl.value);
       if(absSec !== null) valid.push({title, absSec, sIdx: s});
-      else if(!Flags.isManualClear(carIdx, s)) empty.push({sIdx: s});
+      else if(!Flags.isManualClear(carIdx, s) && !d['noFill_v' + carIdx + '_s' + s]) empty.push({sIdx: s});
     }
     if(!empty.length || !valid.length) return;
 
@@ -3762,7 +3792,8 @@ const App = {
         return;
       }
     }
-    if(carIdx === 0){ for(let c = 0; c < CFG.CARS; c++) Flags.emptyFill(c, newVal); }
+    /* 开启：第一车是总开关，点开就全部打开；关闭：只关当前这一车 */
+    if(newVal && carIdx === 0){ for(let c = 0; c < CFG.CARS; c++) Flags.emptyFill(c, true); }
     else { Flags.emptyFill(carIdx, newVal); }
     Renderer.updateEmptySlotBtns();
     Scheduler.updateFrom(carIdx);
@@ -4037,6 +4068,7 @@ const App = {
       Flags.manualClear(carIdx, sIdx, false);
       const afKey = fk.autoFill(carIdx, sIdx);
       delete T()[afKey];
+      T()['noFill_v' + carIdx + '_s' + sIdx] = true;   /* 点了 × 就清空，不再参与空位填充 */
       Sync.titles(v, sIdx);
     } else {
       [`time_${v}_s${sIdx}_i${colNum}`, `tf_${v}_s${sIdx}_i${colNum}`, `shift_${v}_s${sIdx}_i${colNum}`, `train_${v}_s${sIdx}_i${colNum}`, `name_${v}_s${sIdx}_i${colNum}`].forEach(id => { const el = $(id); if(el) el.value = ''; });
@@ -4656,7 +4688,12 @@ const Events = {
     if(S.locked) return;
     if(role === 'start'){
       el._dirty = true;
-      delete T()[fk.autoFill(+el.dataset.car, +el.dataset.s)];
+      const _c = +el.dataset.car, _s = +el.dataset.s;
+      delete T()[fk.autoFill(_c, _s)];
+      /* 时间被删空：这一排不再参与空位填充，位号不会被重排；重新填上时间就恢复 */
+      const _v = String(el.value || '').trim();
+      if(_v && U.toSec(_v) !== null) delete T()['noFill_v' + _c + '_s' + _s];
+      else T()['noFill_v' + _c + '_s' + _s] = true;
       Sync.rowToB_F(pref(+el.dataset.car), +el.dataset.s, true);
       try { recountCarCount(+el.dataset.car); } catch(_e){}
       return;
@@ -4674,6 +4711,8 @@ const Events = {
     const c = +el.dataset.car, s = +el.dataset.s;
     const v = pref(c);
     delete T()[fk.autoFill(c, s)];
+    /* 位号被删空：重新作为空位，允许填充补位 */
+    if(!String(el.value || '').trim()) delete T()['noFill_v' + c + '_s' + s];
     if(c === 0){ syncTitleFromV0(el.value, s); }
     else {
       const v0El = $(`title_v0_s${s}_i1`);
@@ -5650,13 +5689,13 @@ function boot(){
     const mask = $('loading-mask');
     if(mask){
       mask.classList.add('hidden');
-      setTimeout(() => mask.remove(), 300);
+      setTimeout(() => mask.remove(), 220);
     }
     /* 只处理后台开关「每次打开都询问」的情形 */
     try {
       if(localStorage.getItem('luotong_guide_always_v1') === 'true'){ Guide.init(); }
     } catch(e){}
-  }, 50);
+  }, 30);
 }
 
 // v1.42：车次/班次合并后，回车时解析并跳到下一个位号的同一格；不在输入过程中自动处理
