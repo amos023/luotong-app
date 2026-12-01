@@ -960,7 +960,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.92<br>
+                    满卷时间计算工具 v1.93<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1378,6 +1378,15 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.93', date: '2026-12-01', items: [
+    '修复：车与车衔接时把秒丢掉了、同一格两轮重算会来回差一分钟，现在精确秒存进数据里，跨车沿用',
+    '调整：车数从 10 车增加到 12 车，新增「十一车」「十二车」，原有数据不变',
+    '调整：第一车不受 8:39 / 20:39 交接截止限制，超出继续累加；第二车起仍按截止判断',
+    '调整：算出来的时间改成向上取整显示，14:14:29 显示 14:15，不再往回掉一分钟',
+    '调整：重置时保留姓名与系列；重置弹窗汇总条按「一排=一次满卷，12 次=1 车」统计',
+    '调整：设备去重改用「机型 + 系统主版本 + 时区 + 主语言」，设备数与使用次数换新键从 0 累计，使用次数同时显示本机与合计',
+    '优化：切模板重建合并成一次插入；位号框上方那半截空白不再抢点击'
+  ]},
   { version: 'v1.92', date: '2026-11-29', items: [
     '修复：车与车之间衔接时把秒丢掉了，工艺时间带秒（如 1:13:27）时误差逐排累积，现在跨车延续使用精确秒值',
     '调整：车数从 10 车增加到 12 车，新增「十一车」「十二车」，原有 10 车数据不变',
@@ -1943,7 +1952,7 @@ const U = {
     return h*3600 + m*60 + s;
   },
   toHM(sec){ if(sec === null || isNaN(sec)) return ''; const tm = Math.floor(sec/60); const h = Math.floor(tm/60) % 24; const m = tm % 60; return h + ':' + U.pad(m); },
-  fmtTime(sec){ if(sec === null || sec === undefined || isNaN(sec)) return ''; const tm = Math.round(sec / 60); const h = Math.floor(tm / 60) % 24; const m = tm % 60; return h + ':' + U.pad(m); },
+  fmtTime(sec){ if(sec === null || sec === undefined || isNaN(sec)) return ''; const tm = Math.ceil(sec / 60); const h = Math.floor(tm / 60) % 24; const m = tm % 60; return h + ':' + U.pad(m); },
   toMins(str){ if(!str || !str.includes(':')) return null; const p = str.split(':'); const h = parseInt(p[0], 10), m = parseInt(p[1], 10); return (isNaN(h) || isNaN(m)) ? null : h*60 + m; },
   absMins(str){ if(!str) return null; const sec = U.toSec(str); if(sec === null) return null; const m = Math.floor(sec/60); return m < 420 ? m + 1440 : m; },
   shiftBoundary(sec){
@@ -2135,21 +2144,29 @@ const ViewPos = {
 
 /* 使用次数：每打开一次 +1，1 小时内重复打开不重复计；总数各设备合并统计 */
 const Usage = {
-  KEY: 'lt_usage_v1',
+  KEY: 'lt_usage_v2',
   HOUR: 3600000,
   BASE: 'https://abacus.jasoncameron.dev',
   NS: 'luotong-mcool',
-  NAME: 'opens',
+  NAME: 'opens_v2',
   show(n, local){
     const el = $('ltUseCount');
     if(!el) return;
-    if(n > 0){ el.textContent = '使用次数 ' + n + ' 次（全部设备合计）'; }
-    else if(local > 0){ el.textContent = '本机使用 ' + local + ' 次（联网后显示合计）'; }
+    const parts = [];
+    if(local > 0) parts.push('本机 ' + local + ' 次');
+    if(n > 0) parts.push('全部合计 ' + n + ' 次');
+    el.textContent = parts.length ? ('使用次数：' + parts.join(' · ')) : '';
+  },
+  localCount(){
+    try {
+      const d = JSON.parse(localStorage.getItem(this.KEY) || 'null');
+      return (d && typeof d.count === 'number') ? d.count : 0;
+    } catch(e){ return 0; }
   },
   read(){
     return fetch(this.BASE + '/get/' + this.NS + '/' + this.NAME, { cache: 'no-store' })
       .then(r => r.ok ? r.json() : null)
-      .then(x => { if(x && x.value > 0) Usage.show(x.value); })
+      .then(x => { if(x && x.value > 0) Usage.show(x.value, Usage.localCount()); })
       .catch(function(){});
   },
   bump(){
@@ -2165,7 +2182,7 @@ const Usage = {
     const url = this.BASE + '/' + (isNew ? 'hit' : 'get') + '/' + this.NS + '/' + this.NAME;
     fetch(url, { cache: 'no-store' })
       .then(r => r.ok ? r.json() : null)
-      .then(x => { if(x && x.value > 0){ Usage.show(x.value); } else { Usage.show(0, local); } })
+      .then(x => { Usage.show(x && x.value > 0 ? x.value : 0, local); })
       .catch(function(){ Usage.show(0, local); });
     return local;
   }
@@ -2176,14 +2193,15 @@ const ShiftSum = {
   _timer: null,
   countOf(t){
     const d = S.data[t] || {};
+    /* 数满卷条数：一格「位号 + 时间」都有就是一次满卷 */
     let n = 0;
-    /* 只算「位号和时间都有」的格子：位号被清空后残留的时间不计 */
     for(const k in d){
-      const m = k.match(/^(start|time)_(v\d+_s\d+_i\d+)$/);
+      /* 只看 L1 那一格：后面的列都是跟随 L1，不重复计数 */
+      const m = k.match(/^start_(v\d+_s\d+_i1)$/);
       if(!m) continue;
       const v = d[k];
       if(v === null || v === undefined || !String(v).trim()) continue;
-      const tv = d['title_' + m[2]];
+      const tv = d['title_' + m[1]];
       if(tv !== null && tv !== undefined && String(tv).trim()) n++;
     }
     return n;
@@ -2975,6 +2993,21 @@ const Scheduler = {
     clearTimeout(Scheduler._timer);
     Scheduler._timer = setTimeout(() => { Scheduler._timer = null; Scheduler._doUpdate(); }, 180);
   },
+  secKey(v, s){ return 'secstart_' + v + '_s' + s; },
+  /* 读一排的精确秒：优先数据里存的秒，其次元素上的 dataset，最后按文字解析 */
+  absSecOfEl(el){
+    if(!el) return null;
+    const m = String(el.id || '').match(/^start_(v\d+)_s(\d+)_i\d+$/);
+    if(m){
+      const sv = T()[Scheduler.secKey(m[1], m[2])];
+      if(typeof sv === 'number' && !isNaN(sv)) return sv;
+    }
+    if(el.dataset && el.dataset.sec !== undefined && el.dataset.sec !== ''){
+      const ds = Number(el.dataset.sec);
+      if(!isNaN(ds)) return ds;
+    }
+    return Scheduler.absSecOf(el.value);
+  },
   absSecOf(str){
     if(!str) return null;
     const rel = U.toSec(str);
@@ -3034,12 +3067,20 @@ const Scheduler = {
     const groups = new Map();
     rows.forEach(r => { if(!r.title) return; if(!groups.has(r.title)) groups.set(r.title, []); groups.get(r.title).push(r.s); });
     const newStarts = new Map();
+    const clearSec = (s) => {
+      delete T()[Scheduler.secKey(pref(c), s)];
+      const el = $(`start_v${c}_s${s}_i1`);
+      if(el && el.dataset) delete el.dataset.sec;
+    };
+    const setSec = (s, sec) => {
+      T()[Scheduler.secKey(pref(c), s)] = sec;
+      const el = $(`start_v${c}_s${s}_i1`);
+      if(el && el.dataset) el.dataset.sec = String(sec);
+    };
     if(dur === null){
+      rows.forEach(r => { if(!Flags.isManualStart(c, r.s)) newStarts.set(r.s, { out: '', sec: null }); });
       rows.forEach(r => {
-        if(!Flags.isManualStart(c, r.s)) newStarts.set(r.s, '');
-      });
-      rows.forEach(r => {
-        if(newStarts.has(r.s)) r.startEl.value = '';
+        if(newStarts.has(r.s)){ r.startEl.value = ''; clearSec(r.s); }
         Sync.rowToB_F(pref(c), r.s, true);
       });
       return;
@@ -3048,7 +3089,7 @@ const Scheduler = {
     const compareRows = (a,b) => dir === 'forward' ? a-b : b-a;
     const placeClock = (value, prior) => Calc.placeClock(U.toSec(value), prior);
     groups.forEach((slots, title) => {
-      // 同一位号内先算已有时间的格，再算空位，这样空位能拿到起点继续推算。
+      /* 同一位号内先算已有时间的格，再算空位，这样空位能拿到起点继续推算。 */
       const hasTime = (s) => !!String((($(`start_${pref(c)}_s${s}_i1`) || {}).value) || '').trim();
       const order = Calc.orderSlots(slots, hasTime, dir);
       let prevMaxSec = null;
@@ -3063,7 +3104,7 @@ const Scheduler = {
           if(!pte || pte.value.trim() !== title) continue;
           const pse = $(`start_${vPrev}_s${ps}_i1`);
           if(!pse) continue;
-          const absSec = placeClock(pse.value, prevMaxSec);
+          const absSec = Scheduler.absSecOfEl(pse);
           if(absSec !== null && (prevMaxSec === null || absSec > prevMaxSec)) prevMaxSec = absSec;
         }
       }
@@ -3074,18 +3115,19 @@ const Scheduler = {
         if(Flags.isManualStart(c, s) && !T()[fk.autoFill(c, s)]){
           const absSec = placeClock(row.startEl.value, cur);
           if(absSec !== null) cur = absSec;
+          clearSec(s);
           continue;
         }
-        if(Flags.isManualClear(c, s)){ newStarts.set(s, ''); cur = null; continue; }
+        if(Flags.isManualClear(c, s)){ newStarts.set(s, { out: '', sec: null }); cur = null; continue; }
         if(cur === null){
           /* 上游没有可继承的时间时，本格自己还留着时间就当作起点，避免整条链被清空 */
-          const ownSec = U.toSec(row.startEl.value);
-          if(ownSec !== null){ cur = Calc.placeClock(ownSec, null); continue; }
-          newStarts.set(s, ''); continue;
+          const ownSec = Scheduler.absSecOfEl(row.startEl);
+          if(ownSec !== null){ cur = ownSec; continue; }
+          newStarts.set(s, { out: '', sec: null }); continue;
         }
         if(dur !== null){
           const r = Calc.advance(cur, dur, c === 0);   /* 第一车不受截止时间限制 */
-          newStarts.set(s, r.out);
+          newStarts.set(s, { out: r.out, sec: r.sec });
           cur = r.sec;
         }
       }
@@ -3093,8 +3135,10 @@ const Scheduler = {
     });
     rows.forEach(r => {
       if(newStarts.has(r.s)){
-        const val = newStarts.get(r.s);
-        if(r.startEl.value !== val) r.startEl.value = val;
+        const it = newStarts.get(r.s);
+        if(r.startEl.value !== it.out) r.startEl.value = it.out;
+        if(it.out && it.sec !== null && it.sec !== undefined) setSec(r.s, it.sec);
+        else clearSec(r.s);
       }
       Sync.rowToB_F(pref(c), r.s, true);
     });
@@ -3229,6 +3273,7 @@ const Scheduler = {
       }
       delete d[oldTitleKey];
       delete d[k];
+      delete d[Scheduler.secKey(pref(carIdx), s)];
       Flags.manualStart(carIdx, s, false);
       Flags.manualClear(carIdx, s, false);
       Sync.titles(`v${carIdx}`, s);
@@ -3522,7 +3567,7 @@ const Renderer = {
     const rowOrder = [];
     for(let s = 0; s < CFG.SUBS; s++) rowOrder.push(Reverse.on() ? (CFG.SUBS - 1 - s) : s);
     for(const s of rowOrder){
-      h += `<div class="sub-car-row"><div class="grid-container" id="grid_${v}_s${s}"></div></div>`;
+      h += `<div class="sub-car-row"><div class="grid-container" id="grid_${v}_s${s}">` + Renderer.buildGridHtml(c, s) + `</div></div>`;
     }
     h += `</div></div>`;
     return h;
@@ -3561,20 +3606,22 @@ const Renderer = {
       </div>
     </div>`;
   },
-  buildGrid(carIdx, sIdx){
+  buildGridHtml(carIdx, sIdx){
     const v = pref(carIdx);
-    const grid = $(`grid_${v}_s${sIdx}`);
-    if(!grid) return;
     let html = '';
     const cols = (S.tab >= 4) ? [1, 2, 3] : [1, 2, 3, 4, 5, 6];
     for(const i of cols) html += Renderer.cardHtml(carIdx, sIdx, i);
     html += `<div class="item-card remark-card"><textarea class="calc-input" id="remark_${v}_s${sIdx}" data-role="remark" placeholder="备注..."></textarea></div>`;
-    grid.innerHTML = html;
+    return html;
+  },
+  buildGrid(carIdx, sIdx){
+    const v = pref(carIdx);
+    const grid = $(`grid_${v}_s${sIdx}`);
+    if(!grid) return;
+    grid.innerHTML = Renderer.buildGridHtml(carIdx, sIdx);
   },
   initGrids(){
-    for(let c = 0; c < CFG.CARS; c++){
-      for(let s = 0; s < CFG.SUBS; s++) Renderer.buildGrid(c, s);
-    }
+    /* 卡片已在 carBlockHtml 里随车块一次性插入，这里只做滚动联动绑定 */
     Renderer.initScrollSync();
   },
   initScrollSync(){
@@ -4094,6 +4141,7 @@ const App = {
       const afKey = fk.autoFill(carIdx, sIdx);
       delete T()[afKey];
       T()['noFill_v' + carIdx + '_s' + sIdx] = true;   /* 点了 × 就清空，不再参与空位填充 */
+      delete T()[Scheduler.secKey(v, sIdx)];
       Sync.titles(v, sIdx);
     } else {
       [`time_${v}_s${sIdx}_i${colNum}`, `tf_${v}_s${sIdx}_i${colNum}`, `shift_${v}_s${sIdx}_i${colNum}`, `train_${v}_s${sIdx}_i${colNum}`, `name_${v}_s${sIdx}_i${colNum}`].forEach(id => { const el = $(id); if(el) el.value = ''; });
@@ -4179,6 +4227,18 @@ const App = {
           const val = src[k + v];
           if(val !== undefined && val !== '') keepKeep[k + v] = val;
         });
+        /* 系列（车头）与姓名（每排）重置时保留 */
+        ['series_' + v + '_1', 'series_' + v + '_2'].forEach(function(k){
+          const val = src[k];
+          if(val !== undefined && val !== '') keepKeep[k] = val;
+        });
+        for(let s = 0; s < CFG.SUBS; s++){
+          for(let i = 1; i <= 6; i++){
+            const nk = 'name_' + v + '_s' + s + '_i' + i;
+            const val = src[nk];
+            if(val !== undefined && val !== '') keepKeep[nk] = val;
+          }
+        }
       }
     }
     UndoClear.clearAll();
@@ -4229,6 +4289,17 @@ const App = {
           const val = src[k + v];
           if(val !== undefined && val !== '') map[k + v] = val;
         });
+        ['series_' + v + '_1', 'series_' + v + '_2'].forEach(function(k){
+          const val = src[k];
+          if(val !== undefined && val !== '') map[k] = val;
+        });
+        for(let s = 0; s < CFG.SUBS; s++){
+          for(let i = 1; i <= 6; i++){
+            const nk = 'name_' + v + '_s' + s + '_i' + i;
+            const val = src[nk];
+            if(val !== undefined && val !== '') map[nk] = val;
+          }
+        }
       }
       if(Object.keys(map).length) keepAll[t] = map;
     }
@@ -4550,6 +4621,18 @@ const Events = {
   init(){
     document.addEventListener('click', Events.onClick);
     document.addEventListener('input', Events.onInput);
+/* 位号框上半部分不响应点击：尺寸不变，但点数字上方不会聚焦（方便失焦） */
+document.addEventListener('pointerdown', function(e){
+  const col = (e.target && e.target.closest) ? e.target.closest('.card-left-col') : null;
+  if(!col) return;
+  const inp = col.querySelector('.left-title-input');
+  if(!inp) return;
+  const r = inp.getBoundingClientRect();
+  if(r.height <= 0) return;
+  if(e.clientY < r.top + r.height * 0.45){
+    try { e.preventDefault(); inp.blur(); } catch(_e){}
+  }
+}, true);
     document.addEventListener('change', Events.onChange);
     document.addEventListener('blur', Events.onBlur, true);
     // F/A 切换按钮：按下时不抢焦点，输入框保持聚焦，键盘不会收起
@@ -4714,7 +4797,9 @@ const Events = {
     if(role === 'start'){
       el._dirty = true;
       const _c = +el.dataset.car, _s = +el.dataset.s;
-      T()['freezeFill_v' + _c] = true;   /* 手动改过这一车：位号固定，不再被重排 */
+      T()['freezeFill_v' + _c] = true;
+      delete T()[Scheduler.secKey(pref(_c), _s)];   /* 人工输入只到分钟，旧秒作废 */
+      if(el.dataset) delete el.dataset.sec;   /* 手动改过这一车：位号固定，不再被重排 */
       delete T()[fk.autoFill(_c, _s)];
       /* 时间被删空：这一排不再参与空位填充，位号不会被重排；重新填上时间就恢复 */
       const _v = String(el.value || '').trim();
@@ -5812,7 +5897,7 @@ boot();
   var FEISHU_HOOK = 'https://open.feishu.cn/open-apis/bot/v2/hook/a447e79c-5337-483f-ad98-9f44209cd82b';
   var COUNT_BASE = 'https://abacus.jasoncameron.dev';
   var COUNT_NS = 'luotong-mcool';
-  var TOTAL_KEY = 'devices_v2';
+  var TOTAL_KEY = 'devices_v3';
   var LOCAL_KEY = 'lt_device_v1';
 
   var MODEL_NAMES = {
@@ -5857,18 +5942,21 @@ boot();
   var m = ua.match(/Android\s+([0-9.]+)[^;]*;\s*([^;)]+?)(?:\s+Build|\)|;)/);
   var osVer = m ? m[1] : '';
   var rawModel = m ? m[2].replace(/\bwv\b/g, '').trim() : '';
+  /* 新版 Chrome 会把机型缩减成 "K" 这类无意义值，长度小于 2 视为未知 */
+  if(rawModel && rawModel.length < 2) rawModel = '';
   var model = prettyModel(rawModel);
 
   /* 同一台手机的浏览器与 WebView 应当算出同一个串：
      只用机型、系统版本、物理分辨率（不分横竖）、时区、语言，不掺 Chrome 版本和 wv 标记 */
   function fingerprint(){
-    var w = Math.round((screen.width || 0) * (window.devicePixelRatio || 1));
-    var h = Math.round((screen.height || 0) * (window.devicePixelRatio || 1));
-    var lo = Math.min(w, h), hi = Math.max(w, h);
+    /* 只保留三端必然一致的四项：机型、系统主版本、时区、主语言。
+       分辨率、像素比、UA 里的浏览器标识在各入口都不同，不参与去重 */
     var tz = '';
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){}
-    var lang = navigator.language || '';
-    var base = [rawModel, osVer, lo + 'x' + hi, tz, lang].join('|');
+    var lang = String(navigator.language || '').split('-')[0].toLowerCase();
+    var osMajor = String(osVer || '').split('.')[0];
+    var modelKey = String(rawModel || '').toLowerCase().replace(/\s+/g, '');
+    var base = [modelKey, osMajor, tz, lang].join('|');
     var hv = 5381;
     for(var i = 0; i < base.length; i++) hv = ((hv << 5) + hv + base.charCodeAt(i)) >>> 0;
     return ('00000000' + hv.toString(16)).slice(-8);
@@ -5882,8 +5970,8 @@ boot();
     if(selfFp) txt += (txt ? ' · ' : '') + '本机 ' + selfFp;
     el.textContent = txt;
   }
-  function cacheCount(n){ try { localStorage.setItem('lt_count_v1', String(n)); } catch(e){} }
-  function cachedCount(){ try { return +localStorage.getItem('lt_count_v1') || 0; } catch(e){ return 0; } }
+  function cacheCount(n){ try { localStorage.setItem('lt_count_v2', String(n)); } catch(e){} }
+  function cachedCount(){ try { return +localStorage.getItem('lt_count_v2') || 0; } catch(e){ return 0; } }
   function getJSON(url){
     return fetch(url, { cache: 'no-store' }).then(function(r){
       return r.ok ? r.json() : null;
