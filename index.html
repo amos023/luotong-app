@@ -960,7 +960,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.88<br>
+                    满卷时间计算工具 v1.92<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1353,8 +1353,8 @@ render();
 const CFG = {
   TEMPLATES: 7,
   TEMPLATE_NAMES: ['模板1','模板2','模板3','模板4','故障','实验','ST-48'],
-  CAR_NAMES: ['一车','二车','三车','四车','五车','六车','七车','八车','九车','十车'],
-  CARS: 10,
+  CAR_NAMES: ['一车','二车','三车','四车','五车','六车','七车','八车','九车','十车','十一车','十二车'],
+  CARS: 12,
   SUBS: 6,
   COLS: ['L1','L2','M1','M2','R1','R2'],
   DEFAULT_PWD: '2002',
@@ -1378,6 +1378,11 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.92', date: '2026-11-29', items: [
+    '修复：车与车之间衔接时把秒丢掉了，工艺时间带秒（如 1:13:27）时误差逐排累积，现在跨车延续使用精确秒值',
+    '调整：车数从 10 车增加到 12 车，新增「十一车」「十二车」，原有 10 车数据不变',
+    '调整：第一车不受 8:39 / 20:39 交接截止限制，超出也继续往后累加；第二车起仍按截止判断'
+  ]},
   { version: 'v1.88', date: '2026-11-29', items: [
     '修复：手动改某车的位号或时间后，这一车已自动填充的位号不再跟着重排（只影响当前车）'
   ]},
@@ -2947,8 +2952,10 @@ const Calc = {
     });
   },
   /* 推进一格：返回 {sec, out}；越过班次边界时 out 为空、sec 为 null */
-  advance(cur, dur){
+  advance(cur, dur, noLimit){
     const next = cur + dur;
+    /* noLimit：第一车不算截止时间，直接累加 */
+    if(noLimit) return { sec: next, out: U.fmtTime(next) };
     const b = U.shiftBoundary(cur);
     if(b !== null && next > b) return { sec: null, out: '' };
     return { sec: (b !== null && next === b) ? null : next, out: U.fmtTime(next) };
@@ -2987,6 +2994,7 @@ const Scheduler = {
     // 方向由顶栏箭头手动决定，按模板记住；反向开启时固定从上往下
     const dir = Reverse.on() ? 'forward' : (T().globalDirection === 'forward' ? 'forward' : 'backward');
     Scheduler._dir = dir;   // 供空位填充复用同一方向
+    Scheduler._tail = {};   // 每轮重建：记录每位号算到的精确末尾秒数，供下一车继承
     /* 手动改过的车固定位号：不再每轮还原重填，其他车保持原样 */
     for(let c = from; c < CFG.CARS; c++){
       if(!CarLock.isLocked(c) && !T()['freezeFill_v' + c]) Scheduler.clearAutoFill(c);
@@ -3045,6 +3053,10 @@ const Scheduler = {
       const order = Calc.orderSlots(slots, hasTime, dir);
       let prevMaxSec = null;
       if(c > 0){
+        const cachedTail = Scheduler._tail[(c - 1) + '|' + title];
+        if(cachedTail !== undefined && cachedTail !== null) prevMaxSec = cachedTail;
+      }
+      if(c > 0 && prevMaxSec === null){
         const previousRows = Array.from({length: CFG.SUBS}, (_, i) => i).sort(compareRows);
         for(const ps of previousRows){
           const pte = $(`title_${vPrev}_s${ps}_i1`);
@@ -3072,11 +3084,12 @@ const Scheduler = {
           newStarts.set(s, ''); continue;
         }
         if(dur !== null){
-          const r = Calc.advance(cur, dur);
+          const r = Calc.advance(cur, dur, c === 0);   /* 第一车不受截止时间限制 */
           newStarts.set(s, r.out);
           cur = r.sec;
         }
       }
+      if(cur !== null) Scheduler._tail[c + '|' + title] = cur;
     });
     rows.forEach(r => {
       if(newStarts.has(r.s)){
