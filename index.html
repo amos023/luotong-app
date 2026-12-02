@@ -960,7 +960,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.93<br>
+                    满卷时间计算工具 v1.94<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1378,6 +1378,10 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.94', date: '2026-12-01', items: [
+    '修复：重置时保留的是车头姓名与系列，每排备注照常清空（之前把备注当成了姓名保留）',
+    '修复：光标在内容区时点「位号」文字不能失焦；现在只有点数字本身的上半截才不聚焦'
+  ]},
   { version: 'v1.93', date: '2026-12-01', items: [
     '修复：车与车衔接时把秒丢掉了、同一格两轮重算会来回差一分钟，现在精确秒存进数据里，跨车沿用',
     '调整：车数从 10 车增加到 12 车，新增「十一车」「十二车」，原有数据不变',
@@ -4227,18 +4231,11 @@ const App = {
           const val = src[k + v];
           if(val !== undefined && val !== '') keepKeep[k + v] = val;
         });
-        /* 系列（车头）与姓名（每排）重置时保留 */
-        ['series_' + v + '_1', 'series_' + v + '_2'].forEach(function(k){
+        /* 车头姓名与系列重置时保留；每排的备注照常清空 */
+        ['series_' + v + '_1', 'series_' + v + '_2', 'headerName_' + v].forEach(function(k){
           const val = src[k];
           if(val !== undefined && val !== '') keepKeep[k] = val;
         });
-        for(let s = 0; s < CFG.SUBS; s++){
-          for(let i = 1; i <= 6; i++){
-            const nk = 'name_' + v + '_s' + s + '_i' + i;
-            const val = src[nk];
-            if(val !== undefined && val !== '') keepKeep[nk] = val;
-          }
-        }
       }
     }
     UndoClear.clearAll();
@@ -4289,17 +4286,10 @@ const App = {
           const val = src[k + v];
           if(val !== undefined && val !== '') map[k + v] = val;
         });
-        ['series_' + v + '_1', 'series_' + v + '_2'].forEach(function(k){
+        ['series_' + v + '_1', 'series_' + v + '_2', 'headerName_' + v].forEach(function(k){
           const val = src[k];
           if(val !== undefined && val !== '') map[k] = val;
         });
-        for(let s = 0; s < CFG.SUBS; s++){
-          for(let i = 1; i <= 6; i++){
-            const nk = 'name_' + v + '_s' + s + '_i' + i;
-            const val = src[nk];
-            if(val !== undefined && val !== '') map[nk] = val;
-          }
-        }
       }
       if(Object.keys(map).length) keepAll[t] = map;
     }
@@ -4627,10 +4617,16 @@ document.addEventListener('pointerdown', function(e){
   if(!col) return;
   const inp = col.querySelector('.left-title-input');
   if(!inp) return;
+  /* 只有真的点在输入框上才处理；点「位号」文字等其它元素交给浏览器默认失焦 */
+  if(e.target !== inp) return;
   const r = inp.getBoundingClientRect();
   if(r.height <= 0) return;
   if(e.clientY < r.top + r.height * 0.45){
-    try { e.preventDefault(); inp.blur(); } catch(_e){}
+    try {
+      e.preventDefault();                       /* 不聚焦这个输入框 */
+      const ae = document.activeElement;
+      if(ae && ae !== inp && U.isEditable(ae)) ae.blur();   /* 内容区的光标照常失焦 */
+    } catch(_e){}
   }
 }, true);
     document.addEventListener('change', Events.onChange);
