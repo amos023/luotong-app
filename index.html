@@ -960,7 +960,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.94<br>
+                    满卷时间计算工具 v1.95<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1378,6 +1378,9 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.95', date: '2026-12-03', items: [
+    '修复：点 × 清空的排，重算时不再从上一车同一位号取值填回，保持为空'
+  ]},
   { version: 'v1.94', date: '2026-12-01', items: [
     '修复：重置时保留的是车头姓名与系列，每排备注照常清空（之前把备注当成了姓名保留）',
     '修复：光标在内容区时点「位号」文字不能失焦；现在只有点数字本身的上半截才不聚焦'
@@ -4141,7 +4144,8 @@ const App = {
       [`start_${v}_s${sIdx}_i${colNum}`, `tf_${v}_s${sIdx}_i${colNum}`, `shift_${v}_s${sIdx}_i${colNum}`, `train_${v}_s${sIdx}_i${colNum}`, `name_${v}_s${sIdx}_i${colNum}`].forEach(id => { const el = $(id); if(el) el.value = ''; });
       Flags.manualStart(carIdx, sIdx, false);
       const titleEl = $(`title_${v}_s${sIdx}_i1`);
-      Flags.manualClear(carIdx, sIdx, false);
+      /* 点 × 就是「这格已清空」：重算时保持空，不被上一车同一位号的值填回来 */
+      Flags.manualClear(carIdx, sIdx, true);
       const afKey = fk.autoFill(carIdx, sIdx);
       delete T()[afKey];
       T()['noFill_v' + carIdx + '_s' + sIdx] = true;   /* 点了 × 就清空，不再参与空位填充 */
