@@ -665,9 +665,9 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
 .admin-input-row.two{grid-template-columns:repeat(2,1fr)!important}
 .admin-input-cell{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important}
 .admin-input-cell label{font-size:11px!important;color:#64748b!important;font-weight:600!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.admin-input-wrap{display:flex!important;align-items:center!important;gap:3px!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:10px!important;padding:0 8px!important}
-.admin-input-wrap input{border:none!important;background:transparent!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;padding:9px 0!important;font-size:13px!important;text-align:center!important;outline:none!important}
-.admin-input-wrap span{font-size:11px!important;color:#94a3b8!important;flex:0 0 auto!important}
+.admin-input-wrap{display:flex!important;align-items:center!important;gap:4px!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:10px!important;padding:0 10px!important;height:40px!important;box-sizing:border-box!important}
+.admin-input-wrap input{border:none!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;padding:0!important;margin:0!important;font-size:14px!important;line-height:1!important;text-align:center!important;outline:none!important}
+.admin-input-wrap span{font-size:11px!important;color:#94a3b8!important;flex:0 0 auto!important;line-height:1!important}
 .admin-input-wrap:focus-within{border-color:#0a84ff!important;background:#fff!important;box-shadow:0 0 0 3px rgba(10,132,255,.12)!important}
 /* 没有配色的按钮给中性底，避免白字看不清 */
 .admin-btn:not(.primary):not(.danger):not(.warning):not(.success):not(.neutral){background:#f1f5f9!important;color:#334155!important;border:1px solid #e2e8f0!important;box-shadow:none!important}
@@ -1021,7 +1021,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.97<br>
+                    满卷时间计算工具 v1.98<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1439,6 +1439,9 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.98', date: '2026-12-05', items: [
+    '调整：后台排版设置的输入框去掉「框套框」，统一成单个圆角框，高度收到 40px，单位和占位文字对齐'
+  ]},
   { version: 'v1.97', date: '2026-12-05', items: [
     '修复：后台管理的新样式被放进了故障模板的隔离区，导致上一版的后台排版完全不生效；现已移回全局样式，排版设置三项并排、修改密码两项并排、按钮配色等都会正常显示'
   ]},
