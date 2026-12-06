@@ -665,17 +665,23 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
 .admin-input-row.two{grid-template-columns:repeat(2,1fr)!important}
 .admin-input-cell{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important}
 .admin-input-cell label{font-size:11px!important;color:#64748b!important;font-weight:600!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.admin-input-wrap{display:flex!important;align-items:center!important;gap:4px!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:10px!important;padding:0 10px!important;height:40px!important;box-sizing:border-box!important}
-.admin-input-wrap input{border:none!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;padding:0!important;margin:0!important;font-size:14px!important;line-height:1!important;text-align:center!important;outline:none!important}
+.admin-input-wrap{display:flex!important;align-items:center!important;gap:5px!important;background:transparent!important;border:none!important;border-radius:0!important;padding:0!important;height:auto!important;box-sizing:border-box!important}
+.admin-panel-box .admin-input-wrap input[type="number"],
+.admin-panel-box .admin-input-wrap input[type="password"]{border:1px solid #dfe5ee!important;border-radius:10px!important;box-shadow:none!important;background:#f8fafc!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;min-height:40px!important;height:40px!important;padding:0 8px!important;margin:0!important;font-size:14px!important;line-height:1!important;text-align:center!important;outline:none!important;box-sizing:border-box!important}
 .admin-input-wrap span{font-size:11px!important;color:#94a3b8!important;flex:0 0 auto!important;line-height:1!important}
-.admin-input-wrap:focus-within{border-color:#0a84ff!important;background:#fff!important;box-shadow:0 0 0 3px rgba(10,132,255,.12)!important}
+.admin-input-wrap input:focus{border-color:#0a84ff!important;background:#fff!important;box-shadow:0 0 0 3px rgba(10,132,255,.12)!important}
 /* 没有配色的按钮给中性底，避免白字看不清 */
 .admin-btn:not(.primary):not(.danger):not(.warning):not(.success):not(.neutral){background:#f1f5f9!important;color:#334155!important;border:1px solid #e2e8f0!important;box-shadow:none!important}
 
 /* 复选标签单行，太长省略 */
 #tabVisibleList>label,#headerFieldList>label,#scrollLockList>label{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 /* 计算方向按钮：浅蓝底，看起来可切换 */
-.admin-btn.dir-switch{background:#eff6ff!important;color:#0a84ff!important;border:1px solid #bfdbfe!important;box-shadow:none!important}
+.admin-group-title{font-size:11.5px!important;font-weight:700!important;color:#94a3b8!important;letter-spacing:1px;margin:2px 0 7px 2px!important;display:flex;align-items:center;gap:6px}
+.admin-group-title::after{content:'';flex:1 1 auto;height:1px;background:#e7edf5}
+.dir-pills{display:flex!important;gap:6px!important;background:#f1f5f9!important;padding:4px!important;border-radius:12px!important}
+.dir-pill{flex:1 1 0!important;border:none!important;background:transparent!important;color:#64748b!important;font-size:13px!important;font-weight:700!important;padding:9px 0!important;border-radius:9px!important;cursor:pointer!important;transition:all .15s}
+.dir-pill.on{background:#fff!important;color:#0a84ff!important;box-shadow:0 2px 6px rgba(16,24,40,.10)!important}
+.dir-pill:disabled{opacity:.5!important}
 .admin-btn.dir-switch:active{background:#dbeafe!important}
 /* 底部信息并成一行 */
 .admin-footer{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:2px 10px!important}
@@ -974,7 +980,10 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 </div>
                 <div class="admin-section">
                     <div class="admin-section-title">计算方向</div>
-                    <button class="admin-btn dir-switch" id="adminDirBtn" data-action="toggle-dir">计算方向：从下往上 ⇄</button>
+                    <div class="dir-pills" id="adminDirPills">
+                        <button type="button" class="dir-pill" data-action="set-dir" data-dir="backward">从下往上</button>
+                        <button type="button" class="dir-pill" data-action="set-dir" data-dir="forward">从上往下</button>
+                    </div>
                     <p style="font-size:11.5px;color:#94a3b8;margin:9px 0 0;line-height:1.6;">默认从下往上算；按模板分别记住。开启反向时固定从上往下。</p>
                 </div>
                 <div class="admin-section">
@@ -1021,7 +1030,8 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                 <div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.98<br>
+                    <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
+                    满卷时间计算工具 v1.99<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1439,6 +1449,11 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.99', date: '2026-12-05', items: [
+    '新增：后台显示本地数据占用（已用 / 5MB 与百分比），超过 90% 时提醒一次',
+    '调整：后台计算方向改成「从下往上 / 从上往下」两个胶囊，点哪个用哪个，反向开启时自动置灰',
+    '调整：轮转快照从 3 份减到 1 份，重置前快照改为临时生成、恢复或忽略后即删，常驻占用降到 2 份'
+  ]},
   { version: 'v1.98', date: '2026-12-05', items: [
     '调整：后台排版设置的输入框去掉「框套框」，统一成单个圆角框，高度收到 40px，单位和占位文字对齐'
   ]},
@@ -2383,12 +2398,35 @@ const Store = {
       if(Store.hasAnyData(S.data)) Store.rotate(json);
       localStorage.setItem(CFG.KEY.ALL, json);
       Store._lastSaveOk = Date.now();
+      Store.checkQuota();
     } catch(e){
       // v1.42：保存失败必须让人看见，不能静默
       Store._lastSaveOk = 0;
       const quota = (e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(e.message || '')));
       showToast(quota ? '存储已满，保存失败！请先导出备份' : ('保存失败：' + ((e && e.message) || e)), 'err');
     }
+  },
+  /* 接近上限提醒：每次会话最多一次，30 秒内不重复扫 */
+  _warned: false,
+  _lastCheck: 0,
+  checkQuota(){
+    if(this._warned) return;
+    const now = Date.now();
+    if(now - this._lastCheck < 30000) return;
+    this._lastCheck = now;
+    try {
+      let bytes = 0;
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k) || '';
+        bytes += (String(k).length + String(v).length) * 2;
+      }
+      const pct = bytes / (5 * 1024 * 1024) * 100;
+      if(pct >= 90){
+        this._warned = true;
+        showToast('本地存储已用 ' + pct.toFixed(0) + '%，接近 5MB 上限，建议清理旧数据', 'err');
+      }
+    } catch(e){}
   },
   /* 判断数据里是否真的填了东西（位号/时间/车班次任一非空） */
   hasAnyData(data){
@@ -2406,17 +2444,17 @@ const Store = {
   },
   SNAP_KEY(i){ return 'manju_snap_v1_' + i; },
   SNAP_TIME(i){ return 'manju_snap_time_v1_' + i; },
-  /* 轮转 3 份快照：snap0 最新 */
+  /* 只保留一份快照 snap0；多份轮转全部清掉，省下空间 */
   rotate(json){
     try {
-      const s1 = localStorage.getItem(Store.SNAP_KEY(1));
-      const t1 = localStorage.getItem(Store.SNAP_TIME(1));
-      if(s1) { localStorage.setItem(Store.SNAP_KEY(2), s1); if(t1) localStorage.setItem(Store.SNAP_TIME(2), t1); }
-      const s0 = localStorage.getItem(Store.SNAP_KEY(0));
-      const t0 = localStorage.getItem(Store.SNAP_TIME(0));
-      if(s0) { localStorage.setItem(Store.SNAP_KEY(1), s0); if(t0) localStorage.setItem(Store.SNAP_TIME(1), t0); }
       localStorage.setItem(Store.SNAP_KEY(0), json);
       localStorage.setItem(Store.SNAP_TIME(0), String(Date.now()));
+      try {
+        localStorage.removeItem(Store.SNAP_KEY(1));
+        localStorage.removeItem(Store.SNAP_KEY(2));
+        localStorage.removeItem(Store.SNAP_TIME(1));
+        localStorage.removeItem(Store.SNAP_TIME(2));
+      } catch(_e){}
     } catch(e){ /* 快照失败不影响主保存 */ }
   },
   /* 重置前额外留一份，专供误触重置恢复 */
@@ -2436,12 +2474,11 @@ const Store = {
           if(Store.hasAnyData(arr)) return { data: arr, at: Number(localStorage.getItem('manju_snap_before_reset_time')) || 0, from: 'reset' };
         } catch(_e){}
       }
-      for(let i = 0; i < 3; i++){
-        const raw = localStorage.getItem(Store.SNAP_KEY(i));
-        if(!raw) continue;
+      const raw = localStorage.getItem(Store.SNAP_KEY(0));
+      if(raw){
         try {
           const arr = JSON.parse(raw);
-          if(Store.hasAnyData(arr)) return { data: arr, at: Number(localStorage.getItem(Store.SNAP_TIME(i))) || 0, from: 'snap' + i };
+          if(Store.hasAnyData(arr)) return { data: arr, at: Number(localStorage.getItem(Store.SNAP_TIME(0))) || 0, from: 'snap0' };
         } catch(_e){}
       }
     } catch(e){}
@@ -2489,6 +2526,13 @@ const Store = {
 
     Store.initDefaults();
 
+    /* 主数据正常：重置前快照只在重置当下有用，这里清掉省空间 */
+    if(Store.hasAnyData(S.data)){
+      try {
+        localStorage.removeItem('manju_snap_before_reset');
+        localStorage.removeItem('manju_snap_before_reset_time');
+      } catch(e){}
+    }
     // 主数据合法但内容为空：不自动覆盖，只提示由你决定
     if(!Store.hasAnyData(S.data)){
       const snap = Store.findSnapshot();
@@ -3743,13 +3787,20 @@ const Renderer = {
     }
   },
   updateDirBtn(){
-    const el = $('adminDirBtn');
-    if(!el) return;
     const rev = Reverse.on();
-    const d = T().globalDirection || 'backward';
-    const fwd = rev || d === 'forward';
-    el.textContent = '计算方向：' + (fwd ? '从上往下' : '从下往上');
-    el.title = rev ? '反向开着，方向固定从上往下' : '点一下切换计算方向';
+    const cur = T().globalDirection || 'backward';
+    const fwd = rev || cur === 'forward';
+    const pills = document.querySelectorAll('#adminDirPills .dir-pill');
+    if(pills && pills.length){
+      pills.forEach(b => {
+        const isFwd = b.dataset.dir === 'forward';
+        b.classList.toggle('on', isFwd ? fwd : !fwd);
+        b.disabled = rev;
+        b.title = rev ? '反向开着，方向固定从上往下' : '';
+      });
+    }
+    const el = $('adminDirBtn');
+    if(el) el.textContent = '计算方向：' + (fwd ? '从上往下' : '从下往上');
   },
   updateActiveTab(){ $$('.main-tab').forEach(tab => tab.classList.toggle('active', +tab.dataset.index === S.tab)); }
 };
@@ -4018,6 +4069,16 @@ const App = {
     S.navTimer = setTimeout(() => { S.navIdx = null; }, 450);
     const top = blocks[target].offsetTop - container.offsetTop;
     container.scrollTo({top, behavior: 'smooth'});
+  },
+  setDir(dir){
+    if(Reverse.on()){ showToast('反向开着，方向固定从上往下', 'err'); return; }
+    const d = T();
+    if((d.globalDirection || 'backward') === dir){ Renderer.updateDirBtn(); return; }
+    d.globalDirection = dir;
+    Renderer.updateDirBtn();
+    Scheduler.updateAll();
+    Store.saveDebounced();
+    showToast('计算方向：' + (dir === 'forward' ? '从上往下' : '从下往上'));
   },
   toggleDir(){
     if(Reverse.on()){ showToast('反向开着，方向固定从上往下', 'err'); return; }
@@ -4307,6 +4368,10 @@ const App = {
     const dd = ('0' + d.getDate()).slice(-2);
     const hh = ('0' + d.getHours()).slice(-2);
     const mi = ('0' + d.getMinutes()).slice(-2);
+    try {
+      localStorage.removeItem('manju_snap_before_reset');
+      localStorage.removeItem('manju_snap_before_reset_time');
+    } catch(_e){}
     showToast('已恢复到 ' + mm + '-' + dd + ' ' + hh + ':' + mi + ' 的数据');
   },
   resetCurrent(){
@@ -4534,10 +4599,29 @@ const AdminPanel = {
     Modals.open('adminPanelModal');
   },
   renderAll(){
+    try { AdminPanel.renderStorage(); } catch(e){}
     AdminPanel.fillSettings();
     AdminPanel.renderTabVis();
     AdminPanel.renderScrollLock();
     AdminPanel.renderHeaderFields();
+  },
+  renderStorage(){
+    const el = $('ltStorage');
+    if(!el) return;
+    const LIMIT = 5 * 1024 * 1024;   /* WebView localStorage 常见上限约 5MB */
+    let bytes = 0, keys = 0;
+    try {
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k) || '';
+        bytes += (String(k).length + String(v).length) * 2;
+        keys++;
+      }
+    } catch(e){}
+    const pct = Math.min(100, bytes / LIMIT * 100);
+    const fmt = b => b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(1) + ' MB' : (b / 1024).toFixed(1) + ' KB';
+    el.textContent = '本地数据 ' + fmt(bytes) + ' / 5.0 MB（' + pct.toFixed(1) + '%）· ' + keys + ' 项';
+    el.style.color = pct >= 80 ? '#e53935' : '#8e8e93';
   },
   renderHeaderFields(){
     const box = $('headerFieldList');
@@ -4823,6 +4907,7 @@ document.addEventListener('pointerdown', function(e){
       case 'scroll-cars': App.scrollCars(+t.dataset.dir); break;
       case 'toggle-collapse': App.toggleCollapse(t); break;
       case 'toggle-dir': App.toggleDir(); break;
+      case 'set-dir': App.setDir(t.dataset.dir); break;
       case 'toggle-reverse': App.toggleReverse(); break;
       case 'toggle-opt': {
         const prev = document.activeElement;
