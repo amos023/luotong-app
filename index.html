@@ -692,9 +692,12 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
 .admin-footer>div{margin-bottom:0!important}
 .admin-footer{padding:14px 0 2px!important;color:#94a3b8!important;font-size:11px!important;line-height:1.9!important;border-top:1px solid #eef2f7!important;margin-top:4px!important}
 
+/* 页面底色铺到 html，键盘压矮内容区后底部不会露出白条 */
+html{background:#f2f2f7}
 /* ===== 深色主题 ===== */
 html[data-theme="dark"]{
   color-scheme:dark;
+  background:#1c2027;
   --fld-bg:#2a303b;--fld-bd:#3d4756;--fld-bd-hover:#4a5666;
   --c-batch:#5ecf86;--c-batch-bg:#1b3324;--c-batch-bd:#27573b;
   --c-pt:#e2a54e;--c-pt-bg:#3a2c18;--c-pt-bd:#5b4526;
