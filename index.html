@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script>(function(){try{var m=localStorage.getItem('lt_theme_mode')||'auto';var q=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');var d=(m==='dark')||(m==='auto'&&q&&q.matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
 <title>落筒录入</title>
 <style>
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -423,6 +424,9 @@ body.hscroll-locked .one-car-block .sub-car-row.header-row .grid-container{overf
   font-size:16px!important;
   font-weight:700;
 }
+/* 位号标签与位号输入框各占一半：键盘收起会自动失焦，不需要再靠大热区 */
+.one-car-block .left-label{flex:1 1 50%;min-height:0}
+.one-car-block .left-title-input{flex:1 1 50%;min-height:0}
 /* 位号列略加宽，容纳 17px 的两个汉字 */
 .one-car-block .card-left-col{flex:0 0 54px;width:54px}
 @media (max-width:767px){
@@ -687,6 +691,263 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
 .admin-footer{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:2px 10px!important}
 .admin-footer>div{margin-bottom:0!important}
 .admin-footer{padding:14px 0 2px!important;color:#94a3b8!important;font-size:11px!important;line-height:1.9!important;border-top:1px solid #eef2f7!important;margin-top:4px!important}
+
+/* ===== 深色主题 ===== */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --fld-bg:#2a303b;--fld-bd:#3d4756;--fld-bd-hover:#4a5666;
+  --c-batch:#5ecf86;--c-batch-bg:#1b3324;--c-batch-bd:#27573b;
+  --c-pt:#e2a54e;--c-pt-bg:#3a2c18;--c-pt-bd:#5b4526;
+  --c-date:#63b3ff;--c-date-bg:#101f31;--c-date-bd:#2a4a6e;
+  --c-danger:#ff6f67;--c-danger-bg:#31161a;--c-danger-bd:#663230;
+  --c-muted:#a3acb9;--c-note:#aeb7c4;
+  --page:#1c2027;--card:#262c36;--line:#353d49;--muted:#a3acb9;--blue:#4da3ff;--orange:#ffb043;--green:#57d47f;--purple:#a79cff;
+}
+html[data-theme="dark"] body{background:var(--page);color:#d9dee7}
+html[data-theme="dark"] #loading-mask{background:var(--page);color:#4da3ff}
+html[data-theme="dark"] .lock-banner{background:#c62f26;color:#fff}
+
+/* 顶栏 */
+html[data-theme="dark"] .top-nav{background:#262c36;box-shadow:0 1px 0 #353d49}
+html[data-theme="dark"] .main-tab{color:#9aa3b2}
+html[data-theme="dark"] .main-tab.active{color:#4da3ff;background:#303845;border-bottom-color:#4da3ff}
+html[data-theme="dark"] .log-btn{color:#9d9aff;border-left-color:#353d49}
+html[data-theme="dark"] .log-btn:hover,
+html[data-theme="dark"] .reset-btn:hover{background:#303845}
+html[data-theme="dark"] .reset-text,
+html[data-theme="dark"] .reverse-text,
+html[data-theme="dark"] .dir-text,
+html[data-theme="dark"] .admin-btn-top{color:#9aa3b2}
+html[data-theme="dark"] .admin-btn-top{border-left-color:#353d49}
+html[data-theme="dark"] .reset-text::after,
+html[data-theme="dark"] .reverse-text::after{background:#3a424f}
+html[data-theme="dark"] .reset-text:active,
+html[data-theme="dark"] .reset-text:hover,
+html[data-theme="dark"] .reverse-text:active,
+html[data-theme="dark"] .reverse-text:hover,
+html[data-theme="dark"] .dir-text:active,
+html[data-theme="dark"] .dir-text:hover,
+html[data-theme="dark"] .dir-text.on,
+html[data-theme="dark"] .admin-btn-top:hover{color:#4da3ff}
+html[data-theme="dark"] .reverse-text.on{color:#ffb043}
+html[data-theme="dark"] .region-hint{color:rgba(150,190,245,.34);text-shadow:none}
+.theme-btn{flex:0 0 auto;padding:0 11px;background:transparent;color:#666;font-size:16px;cursor:pointer;height:100%;display:flex;align-items:center;user-select:none;border-left:1px solid #ddd;transition:color .2s}
+.theme-btn:active,.theme-btn:hover{color:#007aff}
+html[data-theme="dark"] .theme-btn{color:#9aa3b2;border-left-color:#353d49}
+html[data-theme="dark"] .theme-btn:hover,html[data-theme="dark"] .theme-btn:active{color:#4da3ff}
+
+/* 车卡 */
+html[data-theme="dark"] .car-block{background:#262c36;border-color:#353d49;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+html[data-theme="dark"] .one-car-block{background:#262c36}
+html[data-theme="dark"] .car-header{border-bottom-color:#3a424f}
+html[data-theme="dark"] .car-title{color:#4da3ff;border-left-color:#4da3ff}
+html[data-theme="dark"] .author-mark{color:#7a8492}
+html[data-theme="dark"] .field-sep{color:#4a5462}
+html[data-theme="dark"] .car-nav .slide-btn,html[data-theme="dark"] .car-header-left .slide-btn{background:#303845;border-color:#3d4756;color:#4da3ff;box-shadow:none}
+html[data-theme="dark"] .car-nav .slide-btn.toggle-btn{background:#303845;border-color:#3d4756;color:#d3dae4}
+html[data-theme="dark"] .car-block.collapsed .car-nav .slide-btn.toggle-btn{background:#3a2c18;border-color:#ff9500;color:#ffb043}
+html[data-theme="dark"] .car-lock-btn{background:#303845;border-color:#3d4756;color:#d9dee7;box-shadow:none}
+html[data-theme="dark"] .car-lock-btn:hover{background:#333a46}
+html[data-theme="dark"] .car-block.car-locked{border-color:#6d3532;box-shadow:none}
+html[data-theme="dark"] .car-block.car-locked .car-header{border-bottom-color:#6d3532}
+html[data-theme="dark"] .car-empty-btn{color:var(--c-note)}
+html[data-theme="dark"] .goto-remark-btn{border-color:#6f6ce0;background:linear-gradient(180deg,#1e1f33,#171826);color:#b9b7ff;box-shadow:none}
+html[data-theme="dark"] .goto-remark-btn:hover{background:linear-gradient(180deg,#262743,#1c1d2e)}
+html[data-theme="dark"] .swipe-hint{box-shadow:none}
+
+/* 车头字段 */
+html[data-theme="dark"] .date-box input,
+html[data-theme="dark"] .series-box input,
+html[data-theme="dark"] .cart-box input,
+html[data-theme="dark"] .input-group-top input,
+html[data-theme="dark"] .process-time-box input,
+html[data-theme="dark"] .batch-box select{color:#e7ecf4}
+html[data-theme="dark"] .process-time-box input[readonly],
+html[data-theme="dark"] .series-box input[readonly],
+html[data-theme="dark"] .input-group-top input[readonly],
+html[data-theme="dark"] .batch-box select:disabled{color:#8f99a6}
+html[data-theme="dark"] .date-box:hover,
+html[data-theme="dark"] .series-box:hover,
+html[data-theme="dark"] .cart-box:hover,
+html[data-theme="dark"] .input-group-top:hover,
+html[data-theme="dark"] .process-time-box:hover,
+html[data-theme="dark"] .batch-box:hover{border-color:#4a5666;box-shadow:none}
+html[data-theme="dark"] .batch-box select option{background:#303845;color:#e7ecf4}
+html[data-theme="dark"] .series-box .dash{color:#8a94a2}
+
+/* 方向/开关按钮 */
+html[data-theme="dark"] .opt-btn{border-color:#3d7fc4;background:#1b3a5c;color:#6fb6ff}
+html[data-theme="dark"] .opt-btn.fg.alt{border-color:#b57a28;background:#3a2c18;color:#ffb043}
+html[data-theme="dark"] .opt-btn.ab{border-color:#357c4c;background:#1b3324;color:#57d47f}
+html[data-theme="dark"] .opt-btn.ab.alt{border-color:#7d4cab;background:#32243f;color:#c98cf0}
+
+/* 位号格 */
+html[data-theme="dark"] .header-cell{background:#1b3a5c;border-color:#3d7fc4;color:#6fb6ff}
+html[data-theme="dark"] .one-car-block .sub-car-row .sub-car-label{background:#1a2634;border-color:#2f4a66;color:#6fb6ff}
+html[data-theme="dark"] .one-car-block .sub-car-row .grid-container .item-card{background:#2b323d;border-color:#3a424f}
+html[data-theme="dark"] .one-car-block .cell input{background:#2f3641;border-color:#4e5a6a;color:#eef2f8}
+html[data-theme="dark"] .one-car-block .cell input[readonly]{background:#2a303b;color:#8f99a6;border-color:#3a424f}
+html[data-theme="dark"] .one-car-block .cell input[readonly]::placeholder{color:#7d8794}
+html[data-theme="dark"] .one-car-block .cell label{color:#a3acb9}
+html[data-theme="dark"] .one-car-block .cell input[id^="name_"]{color:#ff7b73!important}
+html[data-theme="dark"] .one-car-block .cell input[id^="tf_"].tf-dup{color:#ff7b73!important}
+html[data-theme="dark"] .clear-btn,html[data-theme="dark"] .undo-btn{color:#8c95a2}
+html[data-theme="dark"] .clear-btn:hover{color:#ff7b73}
+html[data-theme="dark"] .undo-btn:hover{color:#4da3ff}
+
+/* 弹窗 */
+html[data-theme="dark"] .modal-overlay{background:rgba(0,0,0,.66)!important}
+html[data-theme="dark"] .modal-box{background:#262c36!important;color:#d9dee7;box-shadow:0 18px 48px rgba(0,0,0,.6)!important}
+html[data-theme="dark"] .modal-title{color:#6fb6ff!important}
+html[data-theme="dark"] .modal-input,
+html[data-theme="dark"] .modal-box input[type="text"],
+html[data-theme="dark"] .modal-box input[type="password"],
+html[data-theme="dark"] .modal-box input[type="number"]{background:#2f3641!important;border-color:#485261!important;color:#e7ecf4!important}
+html[data-theme="dark"] .modal-input:focus,
+html[data-theme="dark"] .modal-box input:focus{background:#0d1218!important;border-color:#1677ff!important}
+html[data-theme="dark"] .modal-input::placeholder,
+html[data-theme="dark"] .modal-box input::placeholder{color:#7d8794!important}
+html[data-theme="dark"] .modal-btn.cancel,
+html[data-theme="dark"] .modal-actions .modal-btn.cancel,
+html[data-theme="dark"] .modal-actions .btn:not(.primary){background:#333a46!important;border-color:#485261!important;color:#d3dae4!important}
+html[data-theme="dark"] .shift-sum .sum-cell{background:#303845}
+html[data-theme="dark"] .sum-cell.total{background:#1b3a5c}
+html[data-theme="dark"] .sum-label{color:#a3acb9}
+html[data-theme="dark"] .sum-cell.total .sum-label{color:#4da3ff}
+html[data-theme="dark"] .sum-cell.total .sum-val span{color:#7fb8f5}
+html[data-theme="dark"] .sum-cell.total .sum-val i{color:#6fa3dd}
+html[data-theme="dark"] .reset-mini-btn{background:#303845;border-color:#3d4756;color:#d3dae4}
+
+/* 选择面板 */
+html[data-theme="dark"] .picker-box{background:#262c36!important;box-shadow:0 -8px 30px rgba(0,0,0,.55)}
+html[data-theme="dark"] .picker-item{background:#303845;border-color:#3a424f;color:#d9dee7}
+html[data-theme="dark"] .picker-cancel{background:#333a46;border-color:#485261;color:#d3dae4}
+html[data-theme="dark"] .picker-add{background:#1b3a5c;border-color:#3d7fc4;color:#6fb6ff}
+
+/* 后台管理 */
+html[data-theme="dark"] .admin-panel-box{background:#262c36!important;box-shadow:0 24px 60px rgba(0,0,0,.65)!important}
+html[data-theme="dark"] .admin-panel-header{background:#262c36!important;border-bottom-color:#353d49!important}
+html[data-theme="dark"] .admin-panel-title{color:#e7ecf4!important}
+html[data-theme="dark"] .admin-panel-close{background:#333a46!important;color:#9aa3b2!important}
+html[data-theme="dark"] .admin-panel-close:hover{background:#2c3644!important}
+html[data-theme="dark"] .admin-panel-body{background:#1f242c!important}
+html[data-theme="dark"] .admin-section{background:#262c36!important;border-color:#353d49!important;box-shadow:none!important}
+html[data-theme="dark"] .admin-section-title{color:#e7ecf4!important}
+html[data-theme="dark"] .admin-panel-tabs{background:#262c36!important;border-bottom-color:#353d49!important}
+html[data-theme="dark"] .admin-tab{color:#a3acb9!important}
+html[data-theme="dark"] .admin-tab.active{color:#4da3ff!important;background:#303845!important;border-bottom-color:#4da3ff!important}
+html[data-theme="dark"] .admin-stat-card{background:#303845!important;border-color:#3a424f!important}
+html[data-theme="dark"] .admin-template-row{background:#303845!important;border-color:#3a424f!important}
+html[data-theme="dark"] .admin-input-group input,
+html[data-theme="dark"] .admin-panel-box .admin-input-wrap input[type="number"],
+html[data-theme="dark"] .admin-panel-box .admin-input-wrap input[type="password"]{background:#2f3641!important;border-color:#485261!important;color:#e7ecf4!important}
+html[data-theme="dark"] .admin-input-group input:focus,
+html[data-theme="dark"] .admin-input-wrap input:focus{background:#0d1218!important}
+html[data-theme="dark"] .admin-input-cell label{color:#a3acb9!important}
+html[data-theme="dark"] #tabVisibleList>label,
+html[data-theme="dark"] #headerFieldList>label,
+html[data-theme="dark"] #scrollLockList>label{background:#303845!important;border-color:#3a424f!important;color:#d3dae4!important}
+html[data-theme="dark"] .dir-pill{background:#303845!important;color:#9aa3b2!important;border-color:#3a424f!important}
+html[data-theme="dark"] .dir-pill.on{background:#1b3a5c!important;color:#4da3ff!important;box-shadow:none!important}
+html[data-theme="dark"] .batch-add-field label{color:#a3acb9!important}
+html[data-theme="dark"] #loginModal .modal-input{background:#2f3641!important}
+html[data-theme="dark"] #loginModal .modal-btn.cancel{background:#333a46!important;color:#d3dae4!important;border-color:#485261!important}
+
+/* 提示条 */
+html[data-theme="dark"] .app-toast{background:rgba(48,56,69,.97)!important;color:#ff8f87!important;border-color:#485261!important;box-shadow:0 6px 18px rgba(0,0,0,.55)!important}
+html[data-theme="dark"] .app-toast.dup{background:rgba(48,56,69,.97)!important}
+html[data-theme="dark"] .recover-bar{background:#303845;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+html[data-theme="dark"] #guideBub,html[data-theme="dark"] #demoBub{background:#262c36;color:#d9dee7;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+html[data-theme="dark"] #demoStop{background:#333a46;border-color:#485261;color:#d3dae4}
+
+/* 故障记录页（内嵌 iframe 同一份 CSS 生效） */
+html[data-theme="dark"] header{background:#262c36!important;color:#d9dee7!important;border-bottom-color:#353d49!important;box-shadow:none!important}
+html[data-theme="dark"] header h1{color:#4da3ff!important;border-left-color:#4da3ff!important}
+html[data-theme="dark"] header p{color:#a3acb9!important}
+html[data-theme="dark"] .panel{background:#262c36!important;box-shadow:none!important;color:#d9dee7}
+html[data-theme="dark"] .field label,html[data-theme="dark"] .toggle-field label{color:#b6bfcc!important}
+html[data-theme="dark"] input,html[data-theme="dark"] select{background:#2f3641!important;border-color:#485261!important;color:#e7ecf4!important}
+html[data-theme="dark"] .now{background:#1b3a5c!important;color:#6fb6ff!important}
+html[data-theme="dark"] .secondary{background:#333a46!important;color:#d3dae4!important}
+html[data-theme="dark"] .record{border-color:#3a424f!important;background:#2b323d}
+html[data-theme="dark"] .empty{color:#8f99a6}
+html[data-theme="dark"] .records h2{color:#d9dee7}
+html[data-theme="dark"] #fault-template-panel,
+html[data-theme="dark"] #fault-template-panel iframe{background:#1c2027!important}
+
+/* ===== 深色主题·细节优化 ===== */
+/* 卡片与顶栏：深色下阴影失效，改用内高光 + 外投影拉开层次 */
+html[data-theme="dark"] .car-block{box-shadow:0 1px 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.035)}
+html[data-theme="dark"] .top-nav{box-shadow:0 1px 0 #353d49,0 6px 16px rgba(0,0,0,.35)}
+html[data-theme="dark"] .one-car-block .sub-car-row .grid-container .item-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+
+/* 输入框：悬停与聚焦在暗处要看得见 */
+html[data-theme="dark"] .one-car-block .cell input:hover{border-color:#5a6879}
+html[data-theme="dark"] .one-car-block .cell input:focus{border-color:#4da3ff;box-shadow:inset 0 0 0 1px #4da3ff,0 0 0 2px rgba(77,163,255,.16)}
+html[data-theme="dark"] .one-car-block .cell input::placeholder{color:#78838f}
+html[data-theme="dark"] .modal-input:focus,
+html[data-theme="dark"] .modal-box input:focus{border-color:#4da3ff!important;box-shadow:0 0 0 3px rgba(77,163,255,.18)!important}
+
+/* 缺时间红框：荧光红在暗底上过曝，压成砖红 */
+html[data-theme="dark"].missing-time-highlight .one-car-block .sub-car-row .grid-container .item-card:has(input[id^="start_"]:placeholder-shown),
+html[data-theme="dark"].missing-time-highlight .one-car-block .sub-car-row .grid-container .item-card:has(input[id^="time_"]:placeholder-shown){border:1px solid #a8453f!important;box-shadow:inset 0 0 0 1px rgba(190,78,70,.10)}
+
+/* 弹窗与后台：遮罩加一点模糊，分区卡加内描边 */
+html[data-theme="dark"] .modal-overlay{backdrop-filter:blur(2px)}
+html[data-theme="dark"] .admin-panel-header{box-shadow:inset 0 -1px 0 #353d49!important}
+html[data-theme="dark"] .admin-panel-body::-webkit-scrollbar,
+html[data-theme="dark"] .admin-panel-box::-webkit-scrollbar{width:6px;height:6px}
+html[data-theme="dark"] .admin-panel-body::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .admin-panel-box::-webkit-scrollbar-thumb{background:#444d5b;border-radius:3px}
+html[data-theme="dark"] .admin-panel-body::-webkit-scrollbar-track,
+html[data-theme="dark"] .admin-panel-box::-webkit-scrollbar-track{background:transparent}
+
+/* 按压反馈 */
+html[data-theme="dark"] .opt-btn:active,
+html[data-theme="dark"] .car-nav .slide-btn:active,
+html[data-theme="dark"] .modal-btn:active,
+html[data-theme="dark"] .admin-btn:active{filter:brightness(1.12)}
+
+/* 兜底：动态内联浅色底不再露白 */
+html[data-theme="dark"] [style*="background:#f3f5f9"],
+html[data-theme="dark"] [style*="background: #f3f5f9"],
+html[data-theme="dark"] [style*="background:#fff"],
+html[data-theme="dark"] [style*="background: #fff"],
+html[data-theme="dark"] [style*="background:#ffffff"]{background:#262c36!important}
+
+/* 切换主题时短暂过渡，避免闪一下 */
+html.theme-anim,html.theme-anim body,html.theme-anim .top-nav,html.theme-anim .car-block,html.theme-anim .one-car-block,
+html.theme-anim .item-card,html.theme-anim .cell input,html.theme-anim .modal-box,html.theme-anim .modal-input,
+html.theme-anim .admin-panel-box,html.theme-anim .admin-section,html.theme-anim .admin-panel-body,
+html.theme-anim .admin-panel-header,html.theme-anim .picker-box,html.theme-anim .sum-cell{
+  transition:background-color .22s ease,border-color .22s ease,color .22s ease
+}
+
+/* 重置入口显色：走危险色变量，深浅两套自动适配 */
+.reset-text{color:var(--c-danger)}
+.reset-text:hover,.reset-text:active{color:var(--c-danger);filter:brightness(1.12)}
+html[data-theme="dark"] .reset-text{color:var(--c-danger)}
+html[data-theme="dark"] .reset-text:hover,
+html[data-theme="dark"] .reset-text:active{color:var(--c-danger);filter:brightness(1.18)}
+
+/* 车班次重复：车班次标红之外，备注框同步给出文字提示（备注为空时） */
+.one-car-block .cell input[id^="name_"].note-dup{border-color:#f0a9a3!important}
+.one-car-block .cell input[id^="name_"].note-dup::placeholder{color:#e53935!important;opacity:1!important;font-weight:400!important;font-size:16px!important}
+html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup{border-color:#7a3b38!important}
+html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup::placeholder{color:#ff8f87!important}
+
+
+/* 车名旁的小红点：这辆车存在车班次重复 */
+.car-title.has-dup{position:relative;padding-right:12px}
+.car-title.has-dup::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px rgba(229,57,53,.15)}
+html[data-theme="dark"] .car-title.has-dup::after{background:#ff7b73;box-shadow:0 0 0 2px rgba(255,123,115,.18)}
+/* 备注框上的跳转按钮：点一下去那一车的那一排 */
+.dup-jump{position:absolute;right:auto;top:0;transform:translateY(-50%);height:18px;padding:0 7px;border-radius:9px;background:#e53935;color:#fff;font-size:11px;line-height:18px;font-weight:700;cursor:pointer;z-index:11;box-shadow:0 1px 3px rgba(0,0,0,.22);user-select:none;white-space:nowrap}
+.dup-jump:active{transform:translateY(-50%) scale(.95)}
+html[data-theme="dark"] .dup-jump{background:#e0574a}
+/* 跳过去以后闪一下 */
+.item-card.dup-jump-hl{outline:2px solid #1677ff;outline-offset:1px;box-shadow:0 0 0 4px rgba(22,119,255,.18)!important}
+html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:0 0 0 4px rgba(77,163,255,.20)!important}
 </style>
 <script id="ui-js" type="text/plain">
 (function(){
@@ -874,6 +1135,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
     <div class="reset-text" data-action="open-reset" title="重置数据">重置</div>
     <div class="main-tabs" id="main-tabs"></div>
     <span class="region-hint">模板栏</span>
+        <div class="theme-btn" id="themeBtn" title="切换主题" onclick="window.__ltCycleTheme&&window.__ltCycleTheme()">🌗</div>
     <div class="log-btn" data-action="open-log" title="查看更新日志">📋</div>
     <div class="admin-btn-top" data-action="open-login" title="后台管理">⚙️</div>
 </nav>
@@ -935,7 +1197,7 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
 <div class="modal-overlay" id="loginModal">
     <div class="modal-box">
         <div class="modal-title">🔒 后台管理登录</div>
-        <input type="password" id="adminPassword" class="modal-input" placeholder="请输入管理密码">
+        <input type="password" id="adminPassword" class="modal-input" placeholder="请输入管理密码" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done">
         <div class="error-text" id="loginError">密码错误！</div>
         <div class="modal-actions">
             <button class="modal-btn cancel" data-action="close-modal" data-modal="loginModal">取消</button>
@@ -1014,11 +1276,11 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
                     <div class="admin-input-row two">
                         <div class="admin-input-cell">
                             <label>新密码</label>
-                            <div class="admin-input-wrap"><input type="password" id="newPassword" placeholder="≥2 位"></div>
+                            <div class="admin-input-wrap"><input type="password" id="newPassword" placeholder="≥2 位" inputmode="numeric" pattern="[0-9]*"></div>
                         </div>
                         <div class="admin-input-cell">
                             <label>确认密码</label>
-                            <div class="admin-input-wrap"><input type="password" id="confirmPassword" placeholder="再次输入"></div>
+                            <div class="admin-input-wrap"><input type="password" id="confirmPassword" placeholder="再次输入" inputmode="numeric" pattern="[0-9]*"></div>
                         </div>
                     </div>
                     <button class="admin-btn warning" data-action="admin-change-pwd">🔑 修改密码</button>
@@ -2074,7 +2336,8 @@ const UndoClear = {
     let any = false;
     this.ids(v,s,i).forEach(id => { const el = $(id); saved[id] = el ? el.value : ''; if(saved[id] !== '') any = true; });
     if(!any) return false;
-    this._map[this.key(c,s,i)] = { saved, manualStart: Flags.isManualStart(c,s) };
+    const tEl = i === 1 ? $('title_' + v + '_s' + s + '_i1') : null;
+    this._map[this.key(c,s,i)] = { saved, manualStart: Flags.isManualStart(c,s), titleVal: tEl ? tEl.value : null };
     return true;
   },
   /* 只记录本次被改的那一个字段，撤销时只还原它 */
@@ -2767,6 +3030,62 @@ const TF = {
   /* 同模板内全车互比：同一「位号值」下，车次/班次组合出现 2 次及以上则全部标红。
      跳过：位号为空、或车次与班次都为空。
      只读取 value，不读布局属性，避免强制重排。 */
+  /* 车班次重复：备注框为空时显示文字提示，不写任何数据 */
+  noteDup(noteEl, dup, withCar, jumpCar, rowS){
+    if(!noteEl) return;
+    const empty = String(noteEl.value || '').trim() === '';
+    const want = !!dup && empty;
+    const has = noteEl.classList.contains('note-dup');
+    const car = String(withCar || '').trim();
+    const ph = car ? ('车班次与' + car + '重复') : '车班次重复';
+    if(want && !has){
+      if(!noteEl.dataset.ph0) noteEl.dataset.ph0 = noteEl.getAttribute('placeholder') || '备注';
+      noteEl.classList.add('note-dup');
+      noteEl.setAttribute('placeholder', ph);
+      noteEl.setAttribute('title', ph);
+    } else if(!want && has){
+      noteEl.classList.remove('note-dup');
+      noteEl.setAttribute('placeholder', noteEl.dataset.ph0 || '备注');
+      noteEl.removeAttribute('title');
+    } else if(want && has){
+      noteEl.setAttribute('placeholder', ph);
+      noteEl.setAttribute('title', ph);
+    }
+    /* 备注框右下角挂一个「去二车」胶囊：点它跳到重复的那一车同一排 */
+    const card = noteEl.closest ? noteEl.closest('.item-card') : null;
+    if(!card) return;
+    let jump = card.querySelector('.dup-jump');
+    const ok = want && jumpCar >= 0 && rowS !== undefined && rowS !== null && rowS !== '';
+    if(ok){
+      if(!jump){
+        jump = document.createElement('span');
+        jump.className = 'dup-jump';
+        card.appendChild(jump);
+      }
+      jump.textContent = '跳转';
+      /* 按备注框本身定位：垂直居中，水平贴右端内侧，视觉上就在输入框里 */
+      jump.style.top = (noteEl.offsetTop + noteEl.offsetHeight / 2) + 'px';
+      const jw = jump.offsetWidth || 36;
+      jump.style.left = (noteEl.offsetLeft + noteEl.offsetWidth - jw - 5) + 'px';
+      jump.style.right = 'auto';
+      jump.dataset.jumpCar = jumpCar;
+      jump.dataset.jumpS = rowS;
+      jump.dataset.jumpS = rowS;
+    } else if(jump){
+      jump.remove();
+    }
+  },
+  /* 备注变动后只刷新自己，避免整表重扫 */
+  refreshNoteDup(noteEl){
+    if(!noteEl || !/^name_/.test(noteEl.id || '')) return;
+    const m = noteEl.id.match(/^name_(\d+)_s(\d+)_i(\d+)$/);
+    if(!m) return;
+    const tfEl = $('tf_' + m[1] + '_s' + m[2] + '_i' + m[3]);
+    const dup = !!(tfEl && tfEl.classList.contains('tf-dup'));
+    const jc = (dup && tfEl && tfEl.dataset.dupCar !== undefined && tfEl.dataset.dupCar !== '') ? (+tfEl.dataset.dupCar) : -1;
+    const rs = (dup && tfEl && tfEl.dataset.s !== undefined) ? (+tfEl.dataset.s) : undefined;
+    TF.noteDup(noteEl, dup, dup && tfEl ? (tfEl.dataset.dupWith || '') : '', jc, rs);
+  },
   checkDuplicates(){
     const groups = Object.create(null);
     const cells = [];
@@ -2789,8 +3108,9 @@ const TF = {
               const key = title + '\u0001' + tr + '\u0001' + sh;
               if(!groups[key]) groups[key] = [];
               groups[key].push({ el: tfEl, car: c, s: s });
-              cells.push({ el: tfEl, car: c, s: s });
             }
+            /* 无内容的格也要收进来：清空后要靠它把残留的红字和备注提示摘掉 */
+            cells.push({ el: tfEl, car: c, s: s });
           }
         }
         // 同步副本不参与比对，但要确保它们身上没有残留的重复标红
@@ -2803,14 +3123,15 @@ const TF = {
     // 按组判定：组内 ≥2 个则整组标红，并记录重复明细（位号 / 车次班次 / 各车）
     const mark = new Set();
     const dupNotice = new Map();   // tfEl -> 与哪些车重复
+    const dupFirstCar = new Map(); // tfEl -> 第一个重复车的下标
     for(const k in groups){
       const arr = groups[k];
       if(arr.length > 1){
         arr.forEach(it => {
           mark.add(it.el);
-          const others = arr.filter(x => x !== it)
-                             .map(x => CFG.CAR_NAMES[x.car] || ('第' + (x.car + 1) + '车'));
-          dupNotice.set(it.el, others.join('、'));
+          const othersArr = arr.filter(x => x !== it);
+          dupNotice.set(it.el, othersArr.map(x => CFG.CAR_NAMES[x.car] || ('第' + (x.car + 1) + '车')).join('、'));
+          dupFirstCar.set(it.el, othersArr.length ? othersArr[0].car : -1);
         });
       }
     }
@@ -2823,15 +3144,56 @@ const TF = {
       if(want && !has) el.classList.add('tf-dup');
       else if(!want && has) el.classList.remove('tf-dup');
       if(want) markedCount++;
+      if(want !== has){
+        const vv = pref(it.car);
+        const others = want ? String(dupNotice.get(el) || '') : '';
+        const firstCar = want ? (+dupFirstCar.get(el)) : -1;
+        if(want){ el.dataset.dupWith = others; el.dataset.dupCar = firstCar; }
+        else { delete el.dataset.dupWith; delete el.dataset.dupCar; }
+        for(let ii = 1; ii <= 6; ii++){
+          TF.noteDup($('name_' + vv + '_s' + it.s + '_i' + ii), want, others, firstCar, it.s);
+        }
+      }
     }
     TF._dupCount = markedCount;
+    /* 车名旁红点：这辆车有重复就亮 */
+    const carDup = Object.create(null);
+    for(const it of cells){ if(mark.has(it.el)) carDup[it.car] = 1; }
+    for(let cc = 0; cc < CFG.CARS; cc++){
+      const blk = document.getElementById('block_' + pref(cc));
+      if(!blk) continue;
+      const ct = blk.querySelector('.car-title');
+      if(ct) ct.classList.toggle('has-dup', !!carDup[cc]);
+    }
     /* 给 toast 用：列出重复组里涉及的所有车，「车班次与一车、二车、三车重复」 */
     TF._dupText = '';
     const firstDupGroup = Object.keys(groups).map(k => groups[k]).filter(a => a.length > 1)[0];
     if(firstDupGroup){
-      TF._dupText = '车班次与' + firstDupGroup
-        .map(it => CFG.CAR_NAMES[it.car] || ('第' + (it.car + 1) + '车'))
-        .join('、') + '重复';
+      /* 与备注框口径一致：列出除当前车以外的重复车，不把正在操作的车算进去 */
+      let curCar = -1;
+      const ae = document.activeElement;
+      if(ae && ae.dataset && ae.dataset.car !== undefined && ae.dataset.car !== '') curCar = +ae.dataset.car;
+      if(curCar < 0 && typeof TF._lastCar === 'number' && TF._lastCar >= 0) curCar = TF._lastCar;
+      if(curCar < 0){
+        const blocks = document.querySelectorAll('.one-car-block');
+        let bestTop = Infinity;
+        for(let bi = 0; bi < blocks.length; bi++){
+          const r = blocks[bi].getBoundingClientRect();
+          if(r.bottom <= 0) continue;
+          if(r.top < bestTop){
+            bestTop = r.top;
+            const mm = /block_(\d+)/.exec(blocks[bi].id || '');
+            if(mm) curCar = +mm[1];
+          }
+        }
+      }
+      const nameOf = it => CFG.CAR_NAMES[it.car] || ('第' + (it.car + 1) + '车');
+      let list = firstDupGroup.map(nameOf);
+      if(curCar >= 0 && firstDupGroup.length > 1){
+        const rest = firstDupGroup.filter(it => it.car !== curCar).map(nameOf);
+        if(rest.length) list = rest;
+      }
+      TF._dupText = '车班次与' + list.join('、') + '重复';
     }
     return markedCount;
   },
@@ -2843,6 +3205,34 @@ const TF = {
     // 只在重复格数增加时提示一次；没有重复或数量未变则不打扰
     if(n <= prev) return;
     showToast(TF._dupText || '车班次重复', 'dup');
+  },
+  /* 跳到重复的那一车那一排：折叠着先展开，滚过去再闪一下 */
+  jumpToDup(carIdx, sIdx){
+    if(!(carIdx >= 0)) return;
+    const v = pref(carIdx);
+    const blk = document.getElementById('block_' + v);
+    if(!blk) return;
+    if(blk.classList.contains('collapsed')){
+      blk.classList.remove('collapsed');
+      const btn = blk.querySelector('.car-nav .slide-btn.toggle-btn') || blk.querySelector('.toggle-btn');
+      if(btn) btn.textContent = '折叠';
+      try { T()['collapse_' + blk.id] = false; } catch(_e){}
+      try { Store.saveDebounced(); } catch(_e){}
+      try { Layout.adjustCarHeightsThrottled(); } catch(_e){}
+    }
+    const tfEl = document.getElementById('tf_' + v + '_s' + sIdx + '_i1');
+    const card = tfEl && tfEl.closest ? tfEl.closest('.item-card') : null;
+    if(!card) return;
+    const mc = document.getElementById('main_content');
+    if(mc){
+      const r = card.getBoundingClientRect();
+      const cr = mc.getBoundingClientRect();
+      const target = mc.scrollTop + (r.top - cr.top) - (cr.height - r.height) / 2;
+      const maxTop = Math.max(0, mc.scrollHeight - mc.clientHeight);
+      mc.scrollTop = Math.max(0, Math.min(maxTop, target));
+    }
+    card.classList.add('dup-jump-hl');
+    setTimeout(function(){ card.classList.remove('dup-jump-hl'); }, 1800);
   },
   renderAll(){
     const list = document.querySelectorAll('input[id^="tf_"]');
@@ -3713,7 +4103,7 @@ const Renderer = {
       <div class="undo-btn${UndoClear.has(carIdx,sIdx,colIdx) ? ' on' : ''}" data-action="undo-clear" data-car="${carIdx}" data-s="${sIdx}" data-i="${colIdx}" title="撤销上一步清除">↺</div>
       <div class="card-left-col">
         <span class="left-label">${sideLabel}</span>
-        <input type="text" class="left-title-input calc-input" id="title_${v}_s${sIdx}_i${colIdx}" data-role="title" data-car="${carIdx}" data-s="${sIdx}" value="" placeholder=" " ${ro}>
+        <input type="text" class="left-title-input calc-input" id="title_${v}_s${sIdx}_i${colIdx}" data-role="title" data-car="${carIdx}" data-s="${sIdx}" value="" placeholder=" " inputmode="numeric" pattern="[0-9#]*" enterkeyhint="done" ${ro}>
       </div>
       <div class="card-right-col card-stack">
         <div class="card-line">
@@ -4265,6 +4655,10 @@ const App = {
       return;
     }
     ids.forEach(id => { const el = $(id); if(el) el.value = rec.saved[id] || ''; });
+    if(rec.titleVal !== undefined && rec.titleVal !== null){
+      const tEl = $('title_' + v + '_s' + sIdx + '_i1');
+      if(tEl) tEl.value = rec.titleVal;
+    }
     Flags.manualStart(carIdx, sIdx, !!rec.manualStart);
     Flags.manualClear(carIdx, sIdx, false);
     delete T()[fk.autoFill(carIdx, sIdx)];
@@ -4292,6 +4686,8 @@ const App = {
       if(clearedStart && clearedStart.dataset) delete clearedStart.dataset.sec;
       Flags.manualStart(carIdx, sIdx, false);
       const titleEl = $(`title_${v}_s${sIdx}_i1`);
+      /* 位号也恢复原样：回到本模板本排的默认编号；实验/ST-48 模板默认无位号 */
+      if(titleEl) titleEl.value = S.tab <= 3 ? ((6 - sIdx + S.tab * 6) + '#') : '';
       /* 点 × 就是「这格已清空」：重算时保持空，不被上一车同一位号的值填回来 */
       Flags.manualClear(carIdx, sIdx, true);
       const afKey = fk.autoFill(carIdx, sIdx);
@@ -4785,25 +5181,15 @@ const Events = {
   },
   init(){
     document.addEventListener('click', Events.onClick);
+    /* 备注框上的「去X车」胶囊：跳到重复的那一车 */
+    document.addEventListener('click', function(e){
+      const j = e.target && e.target.closest ? e.target.closest('.dup-jump') : null;
+      if(!j) return;
+      e.preventDefault(); e.stopPropagation();
+      const c = +j.dataset.jumpCar, r = +j.dataset.jumpS;
+      if(typeof TF.jumpToDup === 'function') TF.jumpToDup(c, r);
+    }, true);
     document.addEventListener('input', Events.onInput);
-/* 位号框上半部分不响应点击：尺寸不变，但点数字上方不会聚焦（方便失焦） */
-document.addEventListener('pointerdown', function(e){
-  const col = (e.target && e.target.closest) ? e.target.closest('.card-left-col') : null;
-  if(!col) return;
-  const inp = col.querySelector('.left-title-input');
-  if(!inp) return;
-  /* 只有真的点在输入框上才处理；点「位号」文字等其它元素交给浏览器默认失焦 */
-  if(e.target !== inp) return;
-  const r = inp.getBoundingClientRect();
-  if(r.height <= 0) return;
-  if(e.clientY < r.top + r.height * 0.45){
-    try {
-      e.preventDefault();                       /* 不聚焦这个输入框 */
-      const ae = document.activeElement;
-      if(ae && ae !== inp && U.isEditable(ae)) ae.blur();   /* 内容区的光标照常失焦 */
-    } catch(_e){}
-  }
-}, true);
     document.addEventListener('change', Events.onChange);
     document.addEventListener('blur', Events.onBlur, true);
     // F/A 切换按钮：按下时不抢焦点，输入框保持聚焦，键盘不会收起
@@ -4841,6 +5227,7 @@ document.addEventListener('pointerdown', function(e){
       window.visualViewport.addEventListener('scroll', Events.onViewportResize, {passive:true});
     }
     window.addEventListener('beforeunload', () => { Store.flush(); try { ViewPos.save(); } catch(e) {} });
+    document.addEventListener('visibilitychange', Events.onVisibilityChange);
   },
   onClick(e){
     const t = e.target.closest('[data-action]');
@@ -4963,6 +5350,7 @@ document.addEventListener('pointerdown', function(e){
   onInput(e){
     const el = e.target;
     const role = el.dataset.role;
+    if(el.dataset && el.dataset.car !== undefined && el.dataset.car !== '') TF._lastCar = +el.dataset.car;
     AutoSize.byId(el);
     if(role === 'batch') return;
     if(S.locked) return;
@@ -4987,7 +5375,7 @@ document.addEventListener('pointerdown', function(e){
       Store.saveDebounced();
       return;
     }
-    if(role === 'row'){ Sync.rowToB_F(pref(+el.dataset.car), +el.dataset.s, true); Store.saveDebounced(); return; }
+    if(role === 'row'){ Sync.rowToB_F(pref(+el.dataset.car), +el.dataset.s, true); if(typeof TF.refreshNoteDup === 'function') TF.refreshNoteDup(el); Store.saveDebounced(); return; }
     if(role === 'header'){ Events.onHeaderInput(el); return; }
   },
   onTitleInput(el){
@@ -5130,6 +5518,7 @@ document.addEventListener('pointerdown', function(e){
       if(S.kbOpen) return;
       if(!U.isEditable(el)) return;
       S.kbOpen = true;
+      S.baseVH = Math.max(window.innerHeight || 0, (window.visualViewport ? window.visualViewport.height : 0));
       document.body.classList.add('keyboard-open');
       const container = $('main_content');
       if(container){
@@ -5168,9 +5557,42 @@ document.addEventListener('pointerdown', function(e){
     }, 80);
   },
   onViewportResize(){
+    /* 键盘收起：可视高度回到基准就主动失焦，让失焦收尾逻辑（同步、保存、查重）照常执行 */
+    const vv = window.visualViewport;
+    if(S.kbOpen && vv && S.baseVH){
+      const back = vv.height >= S.baseVH - 80;
+      if(back){
+        clearTimeout(Events._kbCloseT);
+        Events._kbCloseT = setTimeout(function(){
+          if(!S.kbOpen) return;
+          const ae = document.activeElement;
+          if(!U.isEditable(ae)) return;
+          const v2 = window.visualViewport;
+          if(!v2 || v2.height < S.baseVH - 80) return;
+          try { ae.blur(); } catch(_e){}
+        }, 130);
+      }
+    }
     if(!S.kbOpen) return;
     const el = document.activeElement;
     if(U.isEditable(el)) Events.keepFocusedInputVisible(el);
+  },
+  /* 锁屏 / 切后台：系统收起了键盘但页面收不到 blur，这里主动收尾 */
+  onVisibilityChange(){
+    const hidden = document.visibilityState === 'hidden';
+    if(hidden){
+      const ae = document.activeElement;
+      if(ae && U.isEditable(ae)){ try { ae.blur(); } catch(_e){} }
+    }
+    if(hidden || !U.isEditable(document.activeElement)){
+      if(S.kbOpen){
+        S.kbOpen = false;
+        document.body.classList.remove('keyboard-open');
+        const c = $('main_content');
+        if(c){ c.style.height = ''; c.style.overflowAnchor = ''; }
+        try { Layout.adjustCarHeightsThrottled(); } catch(_e){}
+      }
+    }
   },
   onFocusOut(e){
     if(window.innerWidth >= 768) return;
@@ -5308,6 +5730,7 @@ function installFaultTemplateTab(){
   frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#f3f5f9;';
   frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin allow-modals');
   frame.srcdoc = FAULT_TEMPLATE_HTML;
+  frame.addEventListener('load', function(){ try{ if(window.__ltSyncFrame) window.__ltSyncFrame(frame); }catch(e){} });
   panel.appendChild(frame);
   const main = document.getElementById('main-contents');
   main.parentNode.insertBefore(panel, main.nextSibling);
@@ -6181,6 +6604,60 @@ boot();
     }
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ id: fp, model: model, raw: rawModel, os: osVer })); } catch(e){}
   });
+})();
+</script>
+<script>
+(function(){
+  var KEY='lt_theme_mode';
+  var MODES=['auto','dark','light'];
+  var LABEL={auto:'跟随系统',dark:'深色',light:'浅色'};
+  var m=localStorage.getItem(KEY);
+  if(MODES.indexOf(m)<0) m='auto';
+  var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+  function eff(){ return m==='auto' ? ((mq&&mq.matches)?'dark':'light') : m; }
+  function syncFrame(f){
+    try{
+      var d=f.contentDocument||(f.contentWindow&&f.contentWindow.document);
+      if(d&&d.documentElement) d.documentElement.setAttribute('data-theme',eff());
+    }catch(e){}
+  }
+  function syncFrames(){
+    var fs=document.querySelectorAll('#fault-template-panel iframe');
+    for(var i=0;i<fs.length;i++) syncFrame(fs[i]);
+  }
+  window.__ltSyncFrame=syncFrame;
+  var animT=null, first=true;
+  function apply(){
+    var root=document.documentElement;
+    root.setAttribute('data-theme',eff());
+    if(!first){
+      root.classList.add('theme-anim');
+      if(animT) clearTimeout(animT);
+      animT=setTimeout(function(){ root.classList.remove('theme-anim'); }, 260);
+    }
+    first=false;
+    var b=document.getElementById('themeBtn');
+    if(b){ b.textContent = m==='auto' ? '\uD83C\uDF17' : (m==='dark' ? '\uD83C\uDF19' : '\u2600\uFE0F'); b.title='主题：'+LABEL[m]; }
+    syncFrames();
+  }
+  function setMode(next){
+    if(MODES.indexOf(next)<0) next='auto';
+    m=next;
+    try{ localStorage.setItem(KEY,m); }catch(e){}
+    apply();
+  }
+  window.__ltSetTheme=setMode;
+  window.__ltCycleTheme=function(){
+    var next=MODES[(MODES.indexOf(m)+1)%MODES.length];
+    setMode(next);
+    try{ if(window.showToast) showToast('主题：'+LABEL[next]); }catch(e){}
+  };
+  if(mq){
+    if(mq.addEventListener) mq.addEventListener('change',function(){ if(m==='auto') apply(); });
+    else if(mq.addListener) mq.addListener(function(){ if(m==='auto') apply(); });
+  }
+  apply();
+  document.addEventListener('DOMContentLoaded',apply);
 })();
 </script>
 </body>
