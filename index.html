@@ -692,9 +692,13 @@ select:focus{border-color:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255
 .admin-footer>div{margin-bottom:0!important}
 .admin-footer{padding:14px 0 2px!important;color:#94a3b8!important;font-size:11px!important;line-height:1.9!important;border-top:1px solid #eef2f7!important;margin-top:4px!important}
 
+/* 页面底色铺到 html，键盘压矮内容区后底部不会露出白条 */
+html{background:#f2f2f7}
+#main-contents,.tab-content{background:#f2f2f7}
 /* ===== 深色主题 ===== */
 html[data-theme="dark"]{
   color-scheme:dark;
+  background:#1c2027;
   --fld-bg:#2a303b;--fld-bd:#3d4756;--fld-bd-hover:#4a5666;
   --c-batch:#5ecf86;--c-batch-bg:#1b3324;--c-batch-bd:#27573b;
   --c-pt:#e2a54e;--c-pt-bg:#3a2c18;--c-pt-bd:#5b4526;
@@ -704,6 +708,7 @@ html[data-theme="dark"]{
   --page:#1c2027;--card:#262c36;--line:#353d49;--muted:#a3acb9;--blue:#4da3ff;--orange:#ffb043;--green:#57d47f;--purple:#a79cff;
 }
 html[data-theme="dark"] body{background:var(--page);color:#d9dee7}
+html[data-theme="dark"] #main-contents,html[data-theme="dark"] .tab-content{background:var(--page)}
 html[data-theme="dark"] #loading-mask{background:var(--page);color:#4da3ff}
 html[data-theme="dark"] .lock-banner{background:#c62f26;color:#fff}
 
@@ -4114,7 +4119,7 @@ const Renderer = {
           </div>
         </div>
         <div class="card-line">
-          <div class="cell cell-small"><label>备注</label><input type="text" class="calc-input" id="name_${v}_s${sIdx}_i${colIdx}" data-role="row" data-car="${carIdx}" data-s="${sIdx}" placeholder="备注" ${ro}></div>
+          <div class="cell cell-small"><label>备注</label><input type="text" class="calc-input" id="name_${v}_s${sIdx}_i${colIdx}" data-role="row" data-car="${carIdx}" data-s="${sIdx}" placeholder="备注" enterkeyhint="done" ${ro}></div>
         </div>
       </div>
     </div>`;
@@ -5534,7 +5539,7 @@ const Events = {
     if(container && window.visualViewport && S.kbOpen){
       const rect = container.getBoundingClientRect();
       const visibleBottom = window.visualViewport.height + window.visualViewport.offsetTop;
-      const available = Math.max(160, visibleBottom - rect.top - 8);
+      const available = Math.max(160, visibleBottom - rect.top);
       container.style.height = available + 'px';
     }
     // 手机端不要调用 element.scrollIntoView()：它可能滚动整个文档，
@@ -5635,6 +5640,17 @@ const Events = {
     if((m = id.match(/^start_(v\d+)_s(\d+)_i1$/))) targetId = Events.nextRowId('start', m[1], +m[2]);
     else if((m = id.match(/^train_(v\d+)_s(\d+)_i1$/))) targetId = 'shift_' + m[1] + '_s' + m[2] + '_i1';
     else if((m = id.match(/^shift_(v\d+)_s(\d+)_i1$/))) targetId = Events.nextRowId('train', m[1], +m[2]);
+    else if(id.match(/^name_(v\d+)_s(\d+)_i\d+$/)){
+      /* 备注不是每排都要填：回车（完成键）直接失焦收键盘，
+         拦住后面的横向跳列监听器，避免焦点跑到最后一列或大备注框 */
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      t.blur();
+      try { document.body.setAttribute('tabindex', '-1'); document.body.focus(); } catch(_e){}
+      return;
+    }
+    else if((m = id.match(/^tf_(v\d+)_s(\d+)_i1$/))) targetId = Events.nextRowId('tf', m[1], +m[2]);
+    else if((m = id.match(/^title_(v\d+)_s(\d+)_i1$/))) targetId = Events.nextRowId('title', m[1], +m[2]);
     else return;
     e.preventDefault();
     if(!targetId){ t.blur(); return; }
@@ -5650,15 +5666,10 @@ const Events = {
       Layout.adjustCarHeightsThrottled();
     }
     next.focus();
-    if(block){
-      const container = $('main_content');
-      if(container){
-        const top = block.offsetTop - container.offsetTop;
-        requestAnimationFrame(() => {
-          if(Math.abs(container.scrollTop - top) > 8) container.scrollTop = top;
-        });
-      }
-    }
+    /* 滚动统一交给 keepFocusedInputVisible：只保证当前输入格可见，
+       不再另滚到车卡顶部——避免时间框回车时“整车重算 + 滚到车顶 + 焦点可见回调”
+       三方抢滚动，导致光标被键盘挡住还来回跳 */
+    Events.keepFocusedInputVisible(next);
     if(window.innerWidth >= 768 && next.select){
       setTimeout(() => { try{ next.select(); }catch(_e){} }, 0);
     }
