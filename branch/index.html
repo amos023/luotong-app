@@ -6,7 +6,7 @@
     <title>满卷时间计算表</title>
     <style>
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        body { background: #f2f2f7; margin: 0; padding: 8px; color: #333; font-size: 13px; }
+        body { background: #f2f2f7; margin: 0; padding: 8px; color: #333; font-size: 14px; }
 
         .page { max-width: 900px; margin: 0 auto; }
 
@@ -30,7 +30,7 @@
         }
         .sum-groups .g .name {
             display: block;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             color: #3f6ea8;
             line-height: 1.25;
@@ -38,11 +38,11 @@
         }
         .sum-groups .g.total { background: #e6f0ff; }
         .sum-groups .g.total .name { color: #007aff; }
-        .sum-groups .g.total .cnt { color: #3f6ea8; font-size: 14px; }
+        .sum-groups .g.total .cnt { color: #3f6ea8; font-size: 15px; }
         .sum-groups .g .cnt {
             display: block;
             font-family: monospace;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 600;
             color: #55606e;
             line-height: 1.3;
@@ -66,12 +66,13 @@
             padding: 5px 10px;
             background: #f3f6fb;
             border-bottom: 1px solid #e3e8f0;
-            font-size: 12px;
+            font-size: 13px;
             color: #5b6b82;
         }
-        .tpl-name { font-weight: 700; color: #3f6ea8; font-size: 13px; }
-        .tpl-sub { color: #9aa7b8; font-size: 11px; }
+        .tpl-name { font-weight: 700; color: #3f6ea8; font-size: 15px; }
+        .tpl-sub { color: #9aa7b8; font-size: 12px; }
         .tpl-head .spacer { flex: 1; }
+        .tpl-head .lbl { white-space: nowrap; flex: 0 0 auto; }
         .tpl-head input {
             width: 62px;
             height: 26px;
@@ -81,7 +82,7 @@
             background: #fff;
             text-align: center;
             font-family: monospace;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 700;
             color: #d9480f;
             outline: none;
@@ -96,7 +97,7 @@
         thead th {
             background: #fafbfd;
             color: #444;
-            font-size: 12px;
+            font-size: 14px;
             font-weight: 700;
             height: 32px;
             padding: 0 2px;
@@ -105,9 +106,9 @@
             white-space: nowrap;
         }
         thead th:last-child { border-right: none; }
-        thead th:nth-child(1) { width: 46px; position: sticky; left: 0; z-index: 3; background: #f0f3f8; }
-        thead th:nth-child(2) { width: 72px; }
-        thead th:nth-child(n+3) { width: 72px; }
+        thead th:nth-child(1) { width: 44px; position: sticky; left: 0; z-index: 3; background: #f0f3f8; }
+        thead th:nth-child(2) { width: 64px; }
+        thead th:nth-child(n+3) { width: 64px; }
 
         tbody td {
             height: 34px;
@@ -115,15 +116,15 @@
             border-bottom: 1px solid #eff1f4;
             border-right: 1px solid #eff1f4;
             text-align: center;
-            font-size: 13px;
+            font-size: 15px;
             font-family: monospace;
             white-space: nowrap;
         }
         tbody td:last-child { border-right: none; }
         tbody tr:last-child td { border-bottom: none; }
-        tbody td.c-no { width: 46px; position: sticky; left: 0; z-index: 1; background: #fff; }
-        tbody td.c-start { width: 72px; }
-        tbody td.c-t { width: 72px; }
+        tbody td.c-no { width: 44px; position: sticky; left: 0; z-index: 1; background: #fff; }
+        tbody td.c-start { width: 64px; }
+        tbody td.c-t { width: 64px; }
 
         tbody td input {
             display: block;
@@ -132,7 +133,7 @@
             border: none;
             background: transparent;
             text-align: center;
-            font-size: 13px;
+            font-size: 15px;
             font-family: inherit;
             outline: none;
             padding: 0;
@@ -158,7 +159,7 @@
         const GROUP = 6;
         const GROUPS = 4;
         const ROWS = GROUP * GROUPS;   // 24 个位号
-        let COLS = 10;                 // 默认显示 10 车
+        let COLS = 9;                  // 数据列 9 个；首列「时间」即一车，合计十车
 
         const times = [];              // times[i]：位号 i+1 的各车完成时刻（分钟）
         const dataRows = [];           // 24 个数据行
@@ -237,7 +238,7 @@
         }
 
         function applyTableWidth() {
-            const w = (46 + 72 * (1 + COLS)) + 'px';
+            const w = (44 + 64 * (2 + COLS)) + 'px';
             tables.forEach(function (t) { t.style.width = w; });
         }
 
@@ -256,9 +257,8 @@
                 head.className = 'tpl-head';
                 head.innerHTML =
                     '<span class="tpl-name">模板 ' + (g + 1) + '</span>' +
-                    '<span class="tpl-sub">位号 ' + from + '–' + to + '</span>' +
                     '<span class="spacer"></span>' +
-                    '<span>工艺时间</span>' +
+                    '<span class="lbl">工艺时间</span>' +
                     '<input type="text" id="proc_' + g + '" placeholder="01:00" inputmode="numeric">';
                 card.appendChild(head);
 
@@ -270,8 +270,8 @@
 
                 const thead = document.createElement('thead');
                 const htr = document.createElement('tr');
-                htr.innerHTML = '<th>位号</th><th>时间</th>';
-                for (let c = 1; c <= COLS; c++) {
+                htr.innerHTML = '<th>位号</th>';
+                for (let c = 1; c <= COLS + 1; c++) {
                     const th = document.createElement('th');
                     th.textContent = cnNum(c) + '车';
                     htr.appendChild(th);
@@ -300,6 +300,7 @@
                     const inStart = document.createElement('input');
                     inStart.type = 'text';
                     inStart.id = 'start_' + (idx + 1);
+                    inStart.placeholder = '时间';
                     inStart.setAttribute('inputmode', 'numeric');
                     tdStart.appendChild(inStart);
                     tr.appendChild(tdStart);
@@ -385,6 +386,9 @@
                 }, 320);
             });
 
+            /* 键盘收起 / 切后台时主动失焦，避免页面留着键盘占位高度 */
+            bindKeyboardBlur();
+
             /* 车次时间格：改哪格，从哪格往后重算，前面不动 */
             document.getElementById('page').addEventListener('input', function (e) {
                 const t = e.target;
@@ -409,6 +413,44 @@
                     t.value = minsToTime(times[i][c]);
                 }
             });
+        }
+
+        /* ---------- 键盘收起失焦 ---------- */
+        function activeIsInput() {
+            const a = document.activeElement;
+            return a && a.tagName === 'INPUT';
+        }
+
+        function blurActive() {
+            if (!activeIsInput()) return;
+            try { document.activeElement.blur(); } catch (e) {}
+        }
+
+        function bindKeyboardBlur() {
+            /* 1) 可视区域高度回到「无键盘」状态时收起焦点 */
+            if (window.visualViewport) {
+                const vv = window.visualViewport;
+                let maxH = vv.height;
+
+                vv.addEventListener('resize', function () {
+                    if (vv.height > maxH) maxH = vv.height;
+                    /* 视口回来了、且接近历史最大高度 → 键盘已经收掉 */
+                    if (vv.height >= maxH - 8 && vv.height > window.innerHeight * 0.8) {
+                        blurActive();
+                    }
+                });
+            }
+
+            /* 2) 切后台 / 锁屏回来时也清掉焦点 */
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) blurActive();
+            });
+
+            /* 3) 点页面空白处收起键盘 */
+            document.addEventListener('touchstart', function (e) {
+                if (e.target && e.target.tagName === 'INPUT') return;
+                blurActive();
+            }, { passive: true });
         }
 
         /* ---------- 计算 ---------- */
