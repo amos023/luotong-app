@@ -1297,7 +1297,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.97<br>
+                    满卷时间计算工具 v1.98<br>
                     © 2026 保留所有权利
                 </div>
             </div>
@@ -1715,6 +1715,10 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.98', date: '2026-12-11', items: [
+    '修复：截止时间改由第一车定——第一车是上班起点，起点在 20 点以后截止到次日 8:39，起点在 8 点到 20 点之间截止到当天 20:39；整张表共用这一个截止点，不会再被中途的 8:39 \/ 20:39 截断',
+    '修复：手填时间后只重算单个位号链，导致后面的车整片不计算、位号也不还原；已恢复整表重算（撤回 v1.97 的同名优化）'
+  ]},
   { version: 'v1.97', date: '2026-12-09', items: [
     '新增：手动标记圆点——手填过或手动清空的排，在 × 与 ↺ 中间显示蓝点，一眼区分手动与自动',
     '调整：主题改为浅色 / 深色两态，默认浅色；去掉「跟随系统」（WebView 取不到系统深色状态）',
@@ -2329,6 +2333,15 @@ const U = {
     if(t < CFG.SHIFT_840) return d*CFG.DAY + CFG.SHIFT_840;
     if(t < CFG.SHIFT_2040) return d*CFG.DAY + CFG.SHIFT_2040;
     return (d+1)*CFG.DAY + CFG.SHIFT_840;
+  },
+  /* 本班唯一截止点：由第一车（上班起点）决定，全表统一使用 */
+  shiftLimit(sec){
+    if(sec === null || sec === undefined || isNaN(sec)) return null;
+    const d = Math.floor(sec / CFG.DAY);
+    const t = sec % CFG.DAY;
+    if(t >= 20*3600) return (d+1)*CFG.DAY + CFG.SHIFT_840;   /* 夜班起点：截止次日 8:39 */
+    if(t >= 8*3600)  return d*CFG.DAY + CFG.SHIFT_2040;      /* 白班起点：截止当天 20:39 */
+    return d*CFG.DAY + CFG.SHIFT_840;                        /* 凌晨起点：截止当天 8:39 */
   },
   isEditable(el){ if(!el) return false; const t = el.tagName; return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT'; }
 };
@@ -3520,28 +3533,21 @@ const Calc = {
     });
   },
   /* 推进一格：返回 {sec, out}；越过班次边界时 out 为空、sec 为 null */
-  advance(cur, dur, noLimit){
+  advance(cur, dur, limit){
     const next = cur + dur;
-    /* noLimit：第一车不算截止时间，直接累加 */
-    if(noLimit) return { sec: next, out: U.fmtTime(next) };
-    const b = U.shiftBoundary(cur);
-    if(b !== null && next > b) return { sec: null, out: '' };
-    return { sec: (b !== null && next === b) ? null : next, out: U.fmtTime(next) };
+    /* limit：本班截止点（绝对秒）。没有截止点时不限制 */
+    if(limit === null || limit === undefined) return { sec: next, out: U.fmtTime(next) };
+    if(next > limit) return { sec: null, out: '' };
+    return { sec: (next === limit) ? null : next, out: U.fmtTime(next) };
   }
 };
 
 const Scheduler = {
   _timer: null,
   updateAll(){ Scheduler._doUpdate(); },
-  /* 只重算指定车及其后面的车，前面的车保持不动 */
-  updateFrom(n, onlyTitle){
-    if(onlyTitle === undefined || onlyTitle === ''){ Scheduler._doUpdate(n); return; }
-    /* 有空位填充或冻结填充的车：填充会改位号，链结构会变，必须走全表 */
-    for(let c = (n === undefined || n === null || isNaN(n)) ? 0 : Math.max(0, n|0); c < CFG.CARS; c++){
-      if(typeof Flags !== 'undefined' && (Flags.emptyFill(c) || T()['freezeFill_v' + c])){ Scheduler._doUpdate(n); return; }
-    }
-    if(S.tab === 5){ Scheduler._doUpdate(n); return; }
-    Scheduler._doUpdate(n, onlyTitle);
+  /* 只重算指定车及其后面的车，前面的车保持不动；整表统一重算，不再按位号链跳算 */
+  updateFrom(n){
+    Scheduler._doUpdate(n);
   },
   updateFromDebounced(n){
     clearTimeout(Scheduler._timer);
@@ -3550,6 +3556,20 @@ const Scheduler = {
   updateAllDebounced(){
     clearTimeout(Scheduler._timer);
     Scheduler._timer = setTimeout(() => { Scheduler._timer = null; Scheduler._doUpdate(); }, 180);
+  },
+  /* 上班起点 = 第一台有时间的车里最早的那个时间 */
+  shiftStartSec(){
+    for(let c = 0; c < CFG.CARS; c++){
+      let best = null;
+      for(let s = 0; s < CFG.SUBS; s++){
+        const el = $(`start_v${c}_s${s}_i1`);
+        if(!el) continue;
+        const a = Scheduler.absSecOfEl(el);
+        if(a !== null && (best === null || a < best)) best = a;
+      }
+      if(best !== null) return best;
+    }
+    return null;
   },
   secKey(v, s){ return 'secstart_' + v + '_s' + s; },
   /* 读一排的精确秒：优先数据里存的秒，其次元素上的 dataset，最后按文字解析 */
@@ -3587,6 +3607,8 @@ const Scheduler = {
     const dir = Reverse.on() ? 'forward' : (T().globalDirection === 'forward' ? 'forward' : 'backward');
     Scheduler._dir = dir;   // 供空位填充复用同一方向
     Scheduler._tail = {};   // 每轮重建：记录每位号算到的精确末尾秒数，供下一车继承
+    /* 第一车是上班起点：用它的最早时间定本班截止点，全表统一使用 */
+    Scheduler._limit = U.shiftLimit(Scheduler.shiftStartSec());
     /* 手动改过的车固定位号：不再每轮还原重填，其他车保持原样 */
     if(onlyTitle === undefined){
       for(let c = from; c < CFG.CARS; c++){
@@ -3688,7 +3710,7 @@ const Scheduler = {
           newStarts.set(s, { out: '', sec: null }); continue;
         }
         if(dur !== null){
-          const r = Calc.advance(cur, dur, c === 0);   /* 第一车不受截止时间限制 */
+          const r = Calc.advance(cur, dur, Scheduler._limit);   /* 全表统一按本班截止点判断 */
           newStarts.set(s, { out: r.out, sec: r.sec });
           cur = r.sec;
         }
@@ -5542,7 +5564,7 @@ const Events = {
       const mm = /^start_(v\d+)_s(\d+)_i1$/.exec(el.id || '');
       const tEl = mm ? $('title_' + mm[1] + '_s' + mm[2] + '_i1') : null;
       const ttl = tEl ? String(tEl.value || '').trim() : '';
-      Scheduler.updateFrom(+el.dataset.car, ttl || undefined);   /* 只重算该位号链 */
+      Scheduler.updateFrom(+el.dataset.car);
     }
     if(changed) refreshManualDots(+el.dataset.car, +el.dataset.s);
   },
