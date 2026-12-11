@@ -80,6 +80,8 @@ body.keyboard-open .tab-content{scroll-snap-type:y mandatory !important;scroll-b
 .header-fields{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;margin-left:auto;flex:1 1 auto;min-width:0;justify-content:flex-end}
 .car-title{font-size:13px;font-weight:bold;color:#007aff;margin:0;padding-left:5px;border-left:3px solid #007aff;white-space:nowrap;flex:0 0 auto}
 .car-title-red{color:var(--c-danger) !important;border-left-color:var(--c-danger) !important}
+.dir-badge{flex:0 0 auto;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;background:#eaf2ff;color:#1768d5;white-space:nowrap;line-height:16px}
+html[data-theme="dark"] .dir-badge{background:#233246;color:#8fc0f0}
 .author-mark{font-size:10.5px;line-height:1;color:#b3b8c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:center;letter-spacing:.2px;user-select:none;-webkit-user-select:none;pointer-events:none;padding:0 6px}
 .car-nav{display:flex;align-items:center;gap:4px;flex:0 0 auto;margin-left:10px}
 .car-nav .slide-btn,.car-header-left .slide-btn{background:#fff;border:1px solid #ccc;border-radius:12px;height:24px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;color:#007aff;font-weight:bold;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.1);user-select:none;flex:0 0 auto;font-size:12px}
@@ -363,7 +365,7 @@ body.hscroll-locked .one-car-block .sub-car-row.header-row .grid-container{overf
 /* 台车号格：标签写全后压缩内部间距与按钮，保证 4 位数字完整显示 */
 .one-car-block .car-header .cart-box{overflow:visible!important;gap:0!important;padding:0 3px!important;justify-content:flex-start!important}
 .one-car-block .car-header .cart-box label{font-size:12px!important;margin-right:0!important}
-.one-car-block .car-header .cart-box input{flex:1 1 auto!important;width:auto!important;min-width:26px!important;font-size:13px!important;padding:0!important}
+.one-car-block .car-header .cart-box input{flex:1 1 auto!important;width:auto!important;min-width:26px!important;font-size:14px!important;padding:0!important}
 .admin-panel-body{padding:12px}
 .admin-tab{font-size:12px;padding:10px 4px}
 .admin-grid-4{gap:6px}
@@ -401,14 +403,18 @@ body.hscroll-locked .one-car-block .sub-car-row.header-row .grid-container{overf
   font-size:16px!important;
   font-weight:400!important;
 }
-/* v1.42：备注框输入的文字显示红色（空框的灰色提示不受影响） */
+/* 备注框里手动填的文字：淡红，比报错红浅一档 */
 .one-car-block .cell input[id^="name_"]{
-  color:#e53935!important;
+  color:#e0625a!important;
 }
-/* v1.42：同模板内同一车次/班次在不同车上重复出现时，文字标红提醒（不改数据） */
-.one-car-block .cell input[id^="tf_"].tf-dup{
-  color:#e53935!important;
+html[data-theme="dark"] .one-car-block .cell input[id^="name_"]{
+  color:#ff9c92!important;
 }
+/* 备注有内容时提示文字看不见，改用值变红来提示 */
+.one-car-block .cell input.tf-dup-red{color:#e53935!important}
+.one-car-block .cell input.needs-fix-red{color:#e53935!important}
+html[data-theme="dark"] .one-car-block .cell input.tf-dup-red{color:#ff7b73!important}
+html[data-theme="dark"] .one-car-block .cell input.needs-fix-red{color:#ff7b73!important}
 /* v1.42：位号列「位号」标签与位号内容（如 6#）统一 17px */
 .one-car-block .left-label,
 .one-car-block .left-title-input{
@@ -427,12 +433,12 @@ body.hscroll-locked .one-car-block .sub-car-row.header-row .grid-container{overf
 }
 /* 车头栏：姓名维持原来的14px；其他字段输入内容统一匹配姓名字号 */
 .one-car-block .car-header input[id^="headerName_"] {
-  font-size: 15px !important;
+  font-size: 14px !important;
   font-weight: 700;
 }
 .one-car-block .car-header .header-fields input,
 .one-car-block .car-header .header-fields select {
-  font-size: 15px !important;
+  font-size: 14px !important;
 }
 
 /* 桌面浏览器车头栏防遮挡：允许字段按内容扩展，不压缩输入文字 */
@@ -792,7 +798,6 @@ html[data-theme="dark"] .one-car-block .cell input[readonly]{background:#2a303b;
 html[data-theme="dark"] .one-car-block .cell input[readonly]::placeholder{color:#7d8794}
 html[data-theme="dark"] .one-car-block .cell label{color:#a3acb9}
 html[data-theme="dark"] .one-car-block .cell input[id^="name_"]{color:#ff7b73!important}
-html[data-theme="dark"] .one-car-block .cell input[id^="tf_"].tf-dup{color:#ff7b73!important}
 html[data-theme="dark"] .clear-btn,html[data-theme="dark"] .undo-btn{color:#8c95a2}
 html[data-theme="dark"] .clear-btn:hover{color:#ff7b73}
 html[data-theme="dark"] .undo-btn:hover{color:#4da3ff}
@@ -933,11 +938,12 @@ html[data-theme="dark"] .reset-text:hover,
 html[data-theme="dark"] .reset-text:active{color:var(--c-danger);filter:brightness(1.18)}
 
 /* 车班次重复：车班次标红之外，备注框同步给出文字提示（备注为空时） */
-.one-car-block .cell input[id^="name_"].note-dup{border-color:#f0a9a3!important}
 .one-car-block .cell input[id^="name_"]{font-size:16px!important;font-weight:600}
 .one-car-block .cell input[id^="name_"]::placeholder{font-size:16px!important;font-weight:400!important}
 .one-car-block .cell input[id^="name_"].note-dup::placeholder{color:#e53935!important;opacity:1!important;font-weight:400!important;font-size:16px!important}
-html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup{border-color:#7a3b38!important}
+/* 故障位：备注框用和「车班次重复」同款的红色提示 */
+.one-car-block .cell input[id^="name_"].needs-fix-note::placeholder{color:#e53935!important;opacity:1!important;font-weight:400!important;font-size:16px!important}
+html[data-theme="dark"] .one-car-block .cell input[id^="name_"].needs-fix-note::placeholder{color:#ff8f87!important}
 html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup::placeholder{color:#ff8f87!important}
 
 
@@ -1216,9 +1222,14 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
             <div class="admin-panel-title">⚙️ 后台管理中心</div>
             <button class="admin-panel-close" data-action="close-modal" data-modal="adminPanelModal">✕</button>
         </div>
+        <div class="admin-panel-tabs">
+            <div class="admin-tab active" data-pane="settings">显示</div>
+            <div class="admin-tab" data-pane="calc">计算</div>
+            <div class="admin-tab" data-pane="test">测试</div>
+            <div class="admin-tab" data-pane="account">账号</div>
+        </div>
         <div class="admin-panel-body">
-            <div class="admin-pane active" data-pane="settings">
-                <div class="admin-section">
+            <div class="admin-pane active" data-pane="settings"><div class="admin-section">
                     <div class="admin-section-title">提醒设置</div>
                     <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;">
                         <input type="checkbox" id="settingMissingTimeHighlight" style="width:18px;height:18px;">
@@ -1245,19 +1256,6 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <p style="font-size:11.5px;color:#94a3b8;margin:9px 0 0;line-height:1.6;">取消勾选的字段不在车头栏显示，数据保留；整块车头栏与车辆本身始终保留。</p>
                 </div>
                 <div class="admin-section">
-                    <div class="admin-section-title">计算方向</div>
-                    <div class="dir-pills" id="adminDirPills">
-                        <button type="button" class="dir-pill" data-action="set-dir" data-dir="backward">从下往上</button>
-                        <button type="button" class="dir-pill" data-action="set-dir" data-dir="forward">从上往下</button>
-                    </div>
-                    <p style="font-size:11.5px;color:#94a3b8;margin:9px 0 0;line-height:1.6;">默认从下往上算；按模板分别记住。开启反向时固定从上往下。</p>
-                </div>
-                <div class="admin-section">
-                    <div class="admin-section-title">内容区横滑锁定</div>
-                    <div id="scrollLockList" style="display:flex;flex-direction:column;gap:9px;"></div>
-                    <p style="font-size:11.5px;color:#94a3b8;margin:9px 0 0;line-height:1.6;">勾选后该模板只显示第一张卡片，内容区不能左右滑动；默认模板1～4与故障已锁定。</p>
-                </div>
-                <div class="admin-section">
                     <div class="admin-section-title">排版设置</div>
                     <div class="admin-input-row">
                         <div class="admin-input-cell">
@@ -1275,7 +1273,24 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     </div>
                     <button class="admin-btn primary" data-action="admin-save-layout">💾 保存排版设置</button>
                 </div>
-                <div class="admin-section">
+                </div><div class="admin-pane" data-pane="calc"><div class="admin-section">
+                    <div class="admin-section-title">内容区横滑锁定</div>
+                    <div id="scrollLockList" style="display:flex;flex-direction:column;gap:9px;"></div>
+                    <p style="font-size:11.5px;color:#94a3b8;margin:9px 0 0;line-height:1.6;">勾选后该模板只显示第一张卡片，内容区不能左右滑动；默认模板1～4与故障已锁定。</p>
+                </div>
+                </div><div class="admin-pane" data-pane="test"><div class="admin-section">
+                    <div class="admin-section-title">测试</div>
+                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;">
+                        <input type="checkbox" id="settingTestData" style="width:18px;height:18px;">
+                        填充默认测试时间
+                    </label>
+                    <div style="font-size:12px;color:#8e8e93;line-height:1.7;margin:6px 0 0 28px;">模板1 第 1~4 排：9:44 / 9:22 / 9:33 / 9:11<br>模板2 第 3~6 排：9:44 / 9:22 / 9:33 / 9:11<br>模板3 第 1~2 排：9:33 / 9:44<br>模板4 第 5~6 排：9:44 / 9:33</div>
+                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;margin-top:12px;">
+                        <input type="checkbox" id="settingShowDir" style="width:18px;height:18px;">
+                        车头栏显示当前方向
+                    </label>
+                </div>
+                </div><div class="admin-pane" data-pane="account"><div class="admin-section">
                     <div class="admin-section-title">修改管理密码</div>
                     <div class="admin-input-row two">
                         <div class="admin-input-cell">
@@ -1293,14 +1308,14 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div class="admin-section-title">系统状态</div>
                     <button class="admin-btn danger" id="lockToggleBtn" data-action="toggle-lock">🔒 锁定系统</button>
                 </div>
-                <div class="admin-footer">
+                </div><div class="admin-footer">
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.98<br>
+                    满卷时间计算工具 v1.99<br>
                     © 2026 保留所有权利
                 </div>
-            </div>
+            
         </div>
     </div>
 </div>
@@ -1715,6 +1730,23 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v1.99', date: '2026-12-11', items: [
+    '新增：长按位号标签，可按位号把这一排的备注复制到其它车（勾选车辆，只写同位号的排）',
+    '新增：上一台车同一位号被手动清空（报废不要了）时，下游对应位号的时间会提示重填；备注框显示「故障位，填处理完时间」，填好时间会自动再加一个工艺时间',
+    '新增：后台「测试」里的「车头栏显示当前方向」，打开后每台车车名旁显示 ↓ 从下往上 / ↑ 从上往下',
+    '新增：后台管理分成「显示 / 计算 / 测试 / 账号」四页，不再挤在一屏',
+    '调整：截止分界改为 19 点后截止次日 8:39、7 点后截止当天 20:39',
+    '调整：车头栏输入值统一 14px，台车号也是 14px',
+    '调整：空位填充补进来的排一律排在最后算，不再抢原有排的起点',
+    '调整：接上一台车的时间改成取同一位号里最晚的那个（去掉旧的末尾缓存）',
+    '调整：60 头模式按第 6 排（界面最上面那排）空位决定方向，不再固定死',
+    '调整：改了位号的那一排本轮排到最后算，避免和同组另一排换值',
+    '调整：点 × 只清内容，位号保持原样不再恢复默认',
+    '调整：车班次重复时车班次值不再标红，靠备注框提示；备注有内容时改为时间或车班次标红',
+    '调整：后台去掉「计算方向」设置，方向按空位自动判断',
+    '修复：手填时间后立即落盘，App 被系统杀掉重进不再丢时间',
+    '修复：位号只在失焦算一次，不再输入时算一遍、排队再算一遍'
+  ]},
   { version: 'v1.98', date: '2026-12-11', items: [
     '修复：截止时间改由第一车定——第一车是上班起点，起点在 20 点以后截止到次日 8:39，起点在 8 点到 20 点之间截止到当天 20:39；整张表共用这一个截止点，不会再被中途的 8:39 \/ 20:39 截断',
     '修复：手填时间后只重算单个位号链，导致后面的车整片不计算、位号也不还原；已恢复整表重算（撤回 v1.97 的同名优化）'
@@ -2339,9 +2371,9 @@ const U = {
     if(sec === null || sec === undefined || isNaN(sec)) return null;
     const d = Math.floor(sec / CFG.DAY);
     const t = sec % CFG.DAY;
-    if(t >= 20*3600) return (d+1)*CFG.DAY + CFG.SHIFT_840;   /* 夜班起点：截止次日 8:39 */
-    if(t >= 8*3600)  return d*CFG.DAY + CFG.SHIFT_2040;      /* 白班起点：截止当天 20:39 */
-    return d*CFG.DAY + CFG.SHIFT_840;                        /* 凌晨起点：截止当天 8:39 */
+    if(t >= 19*3600) return (d+1)*CFG.DAY + CFG.SHIFT_840;   /* 19 点后起点：截止次日 8:39 */
+    if(t >= 7*3600)  return d*CFG.DAY + CFG.SHIFT_2040;      /* 7 点后起点：截止当天 20:39 */
+    return d*CFG.DAY + CFG.SHIFT_840;                        /* 7 点前起点：截止当天 8:39 */
   },
   isEditable(el){ if(!el) return false; const t = el.tagName; return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT'; }
 };
@@ -3060,6 +3092,12 @@ const TF = {
     const empty = String(noteEl.value || '').trim() === '';
     const want = !!dup && empty;
     const has = noteEl.classList.contains('note-dup');
+    /* 备注有内容 → 提示文字看不见，改把车班次值标红 */
+    try {
+      const card2 = noteEl.closest ? noteEl.closest('.item-card') : null;
+      const tfEl2 = card2 ? card2.querySelector('input[id^="tf_"]') : null;
+      if(tfEl2) tfEl2.classList.toggle('tf-dup-red', !!dup && !empty);
+    } catch(_e){}
     const car = String(withCar || '').trim();
     const ph = car ? ('车班次与' + car + '重复') : '车班次重复';
     if(want && !has){
@@ -3273,6 +3311,107 @@ const TF = {
       if(el !== document.activeElement) el.value = TF.text(t, k);
     }
     TF.checkDuplicates();
+  }
+};
+
+/* 一键自检：按当前版本的实际功能逐项核对，不修改你的数据 */
+/* 长按备注框：把这一条备注复制到其它车的同一排 */
+const RemarkCopy = {
+  _t: null,
+  /* 长按「位号」标签触发：标签不是输入框，不会弹系统文本菜单 */
+  bindLabel(){
+    const clear = () => { if(this._t){ clearTimeout(this._t); this._t = null; } };
+    document.addEventListener('pointerdown', (e) => {
+      const el = (e.target && e.target.closest) ? e.target.closest('.left-label') : null;
+      if(!el) return;
+      clear();
+      this._c = +el.dataset.car; this._s = +el.dataset.s;
+      this._x = e.clientX; this._y = e.clientY;
+      this._t = setTimeout(() => {
+        this._t = null;
+        if(isNaN(this._c) || isNaN(this._s)) return;
+        this.openAt(this._c, this._s);
+      }, 600);
+    }, true);
+    document.addEventListener('pointerup', clear, true);
+    document.addEventListener('pointercancel', clear, true);
+    document.addEventListener('pointermove', (e) => {
+      if(!this._t) return;
+      if(Math.abs(e.clientX - this._x) > 10 || Math.abs(e.clientY - this._y) > 10) clear();
+    }, true);
+  },
+  openAt(c, s){
+    const m = [null, c, s];
+    const src = $(`name_v${c}_s${s}_i1`);
+    const txt = src ? String(src.value || '').trim() : '';
+    const titleEl = $(`title_v${c}_s${s}_i1`);
+    const ttl = titleEl ? String(titleEl.value || '').trim() : '';
+    if(!txt){ showToast('这一排还没有备注内容', 'err'); return; }
+    if(!ttl){ showToast('这一排没有位号，无法按位号匹配', 'err'); return; }
+    try { el.blur(); } catch(e){}
+    let old = $('remarkCopyModal');
+    if(old) old.remove();
+
+    let list = '';
+    for(let i = 0; i < CFG.CARS; i++){
+      list += '<label style="display:flex;align-items:center;gap:8px;padding:6px 4px;font-size:14px;">' +
+        '<input type="checkbox" data-rc="' + i + '"' + (i === c ? '' : ' checked') + ' style="width:18px;height:18px;">' +
+        '第' + (i + 1) + '车' + (i === c ? '（当前）' : '') + '</label>';
+    }
+    const html = '<div id="remarkCopyModal" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px;">' +
+      '<div style="background:#fff;border-radius:14px;width:100%;max-width:420px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;">' +
+        '<div style="padding:13px 16px;background:linear-gradient(135deg,#5856d6,#007aff);color:#fff;font-weight:bold;font-size:15px;">复制备注到其它车</div>' +
+        '<div style="padding:12px 16px;font-size:13px;color:#3a3a3c;">位号 <b>' + ttl.replace(/</g,'&lt;') + '</b> 的备注：<b>' + txt.replace(/</g,'&lt;') + '</b></div>' +
+        '<div style="padding:0 12px 8px;display:flex;gap:8px;">' +
+          '<button data-rc-all="1" style="flex:1;border:1px solid #cfe0f7;background:#eef5ff;color:#1768d5;border-radius:8px;padding:7px;font-size:13px;">全选</button>' +
+          '<button data-rc-all="0" style="flex:1;border:1px solid #dce2ec;background:#f3f5f8;color:#526176;border-radius:8px;padding:7px;font-size:13px;">全不选</button>' +
+        '</div>' +
+        '<div style="padding:0 12px;overflow:auto;flex:1;display:grid;grid-template-columns:1fr 1fr;">' + list + '</div>' +
+        '<div style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:10px;">' +
+          '<button data-rc-cancel="1" style="flex:1;border:none;background:#f1f2f4;color:#3a3a3c;border-radius:9px;padding:10px;font-size:14px;">取消</button>' +
+          '<button data-rc-ok="1" style="flex:1;border:none;background:#007aff;color:#fff;border-radius:9px;padding:10px;font-size:14px;font-weight:600;">复制</button>' +
+        '</div>' +
+      '</div></div>';
+    document.body.insertAdjacentHTML('beforeend', html);
+    const box = $('remarkCopyModal');
+    box.addEventListener('click', (e) => {
+      const t = e.target;
+      if(t === box){ box.remove(); return; }
+      if(t.dataset.rcAll !== undefined){
+        const on = t.dataset.rcAll === '1';
+        box.querySelectorAll('input[data-rc]').forEach(cb => { cb.checked = on; });
+        return;
+      }
+      if(t.dataset.rcCancel !== undefined){ box.remove(); return; }
+      if(t.dataset.rcOk !== undefined){
+        const cars = [];
+        box.querySelectorAll('input[data-rc]').forEach(cb => { if(cb.checked) cars.push(+cb.dataset.rc); });
+        box.remove();
+        this.apply(txt, ttl, cars);
+      }
+    });
+  },
+  /* 按「位号」复制：在每台车里找位号相同的那一排（可能不止一排），把备注写进去 */
+  apply(txt, ttl, cars){
+    if(!cars.length){ showToast('没有选择车辆', 'err'); return; }
+    let n = 0;
+    cars.forEach(c => {
+      const v = pref(c);
+      let hit = 0;
+      for(let s = 0; s < CFG.SUBS; s++){
+        const tEl = $(`title_${v}_s${s}_i1`);
+        if(!tEl || String(tEl.value || '').trim() !== ttl) continue;
+        const el = $(`name_${v}_s${s}_i1`);
+        if(!el) continue;
+        el.value = txt;
+        Sync.rowToB_F(v, s, true);
+        hit++;
+      }
+      if(hit) n++;
+    });
+    Store.save();
+    if(n) showToast('已按位号 ' + ttl + ' 复制到 ' + n + ' 台车');
+    else showToast('其它车没有位号 ' + ttl + '，未复制', 'err');
   }
 };
 
@@ -3524,8 +3663,21 @@ const Calc = {
     return sec + (day + (overnight ? 1 : 0)) * CFG.DAY;
   },
   /* 同一批内排序：先算已填时间的，再算空位；同组内按方向 */
-  orderSlots(slots, hasTime, dir){
+  /* 同一位号多排时的推进顺序：
+     ① 非填充排（原有排）先算，填充进来的排一律排最后
+     ② 再按「有时间的先算」
+     ③ 最后按方向
+     这样填充排永远排在原有值之后，不会抢到组首 */
+  /* 同一位号多排的推进顺序：
+     ① 原有排先于填充排
+     ② 有原值（时间）的先算
+     ③ 排号小的先算（永远从上往下，不再跟随方向）
+     这样原值在上方时，就是上方先算，不会被方向带反 */
+  orderSlots(slots, hasTime, dir, isAuto){
     return slots.slice().sort((a, b) => {
+      const aAuto = isAuto ? (isAuto(a) ? 1 : 0) : 0;
+      const bAuto = isAuto ? (isAuto(b) ? 1 : 0) : 0;
+      if(aAuto !== bAuto) return aAuto - bAuto;
       const aHas = hasTime(a) ? 0 : 1;
       const bHas = hasTime(b) ? 0 : 1;
       if(aHas !== bHas) return aHas - bHas;
@@ -3605,8 +3757,26 @@ const Scheduler = {
     if(dur === null && durEl && durEl.value.trim() && document.activeElement === durEl) return;
     // 方向由顶栏箭头手动决定，按模板记住；反向开启时固定从上往下
     const dir = Reverse.on() ? 'forward' : (T().globalDirection === 'forward' ? 'forward' : 'backward');
-    Scheduler._dir = dir;   // 供空位填充复用同一方向
-    Scheduler._tail = {};   // 每轮重建：记录每位号算到的精确末尾秒数，供下一车继承
+    Scheduler._dir = dir;   /* 供空位填充复用同一方向 */
+    /* 方向覆盖：判断对象始终是索引 s=5
+       —— 普通模式里它是界面第六排；60 头模式里界面上下反转，它显示成第一排 */
+    Scheduler._forceDir = null;   /* 'forward' = 排号小的先；'backward' = 排号大的先 */
+    try {
+      const _v0 = pref(0);
+      const _t5 = $(`title_${_v0}_s5_i1`), _s5 = $(`start_${_v0}_s5_i1`);
+      const s5Empty = !!(_t5 && String(_t5.value || '').trim() && _s5 && !String(_s5.value || '').trim());
+      if(Reverse.on()){
+        /* 60 头：s=5 显示在最上面。空着 → 视觉从下往上；不空 → 60 头默认从上往下 */
+        Scheduler._forceDir = s5Empty ? 'forward' : 'backward';
+        if(T() && T().lockTopDown !== undefined) delete T().lockTopDown;
+      } else if(T().lockTopDown === true){
+        Scheduler._forceDir = 'forward';
+      } else if(Flags.emptyFill(0) && s5Empty){
+        /* 普通模式：s=5 是最下面那排，空着 → 视觉从上往下 */
+        Scheduler._forceDir = 'forward';
+        T().lockTopDown = true;   /* 记住：整车从此按从上往下 */
+      }
+    } catch(e){}
     /* 第一车是上班起点：用它的最早时间定本班截止点，全表统一使用 */
     Scheduler._limit = U.shiftLimit(Scheduler.shiftStartSec());
     /* 手动改过的车固定位号：不再每轮还原重填，其他车保持原样 */
@@ -3635,11 +3805,16 @@ const Scheduler = {
       else Scheduler.processCar(c, dir, dur, onlyTitle);
       if(onlyTitle === undefined && Flags.emptyFill(c)) Scheduler.fillEmptySlots(c);
     }
+    Scheduler._tailRow = null;   /* 只影响一轮 */
+    try { DirBadge.refresh(); } catch(e){}
     Sync.dates(from);
+    try { Scheduler.applyFixHints(); } catch(e){}
     /* 自动算出来的时间也要计入个数，重算全部车辆 */
     try { for(let cc = 0; cc < CFG.CARS; cc++) recountCarCount(cc); } catch(e){}
   },
   processCar(c, dir, dur, onlyTitle){
+    /* 本函数内会按空位位置改写方向，故允许重赋值 */
+    let _dir = dir;
     const rows = [];
     for(let s = 0; s < CFG.SUBS; s++){
       const titleEl = $(`title_v${c}_s${s}_i1`);
@@ -3669,18 +3844,24 @@ const Scheduler = {
       return;
     }
     const vPrev = pref(c - 1);
-    const compareRows = (a,b) => dir === 'forward' ? a-b : b-a;
+    /* 触发过「第一车第6排空位」就整车按从上往下，不再看开关状态 */
+    if(Scheduler._forceDir) _dir = Scheduler._forceDir;
+    const compareRows = (a,b) => _dir === 'forward' ? a-b : b-a;
     const placeClock = (value, prior) => Calc.placeClock(U.toSec(value), prior);
     groups.forEach((slots, title) => {
       if(onlyTitle !== undefined && title !== onlyTitle) return;
       /* 同一位号内先算已有时间的格，再算空位，这样空位能拿到起点继续推算。 */
       const hasTime = (s) => !!String((($(`start_${pref(c)}_s${s}_i1`) || {}).value) || '').trim();
-      const order = Calc.orderSlots(slots, hasTime, dir);
-      let prevMaxSec = null;
-      if(c > 0){
-        const cachedTail = Scheduler._tail[(c - 1) + '|' + title];
-        if(cachedTail !== undefined && cachedTail !== null) prevMaxSec = cachedTail;
+      /* 填充排一律排在原有排之后 */
+      const isAutoRow = (s2) => !!T()[fk.autoFill(c, s2)] || (fk.autoFillOldTitle(c, s2) in T());
+      let order = Calc.orderSlots(slots, hasTime, _dir, isAutoRow);
+      /* 本轮刚改过位号的那一排排到最后（只在该车没开空位填充时记录） */
+      if(Scheduler._tailRow){
+        const _tk = Scheduler._tailRow.split('|');
+        const _tc = +_tk[0], _ts = +_tk[1];
+        if(_tc === c && order.indexOf(_ts) >= 0) order = order.filter(x => x !== _ts).concat([_ts]);
       }
+      let prevMaxSec = null;   /* 每次都扫上一车同一位号，取其中最大的时间（v1.87 的做法） */
       if(c > 0 && prevMaxSec === null){
         const previousRows = Array.from({length: CFG.SUBS}, (_, i) => i).sort(compareRows);
         for(const ps of previousRows){
@@ -3715,7 +3896,6 @@ const Scheduler = {
           cur = r.sec;
         }
       }
-      if(cur !== null) Scheduler._tail[c + '|' + title] = cur;
     });
     rows.forEach(r => {
       if(newStarts.has(r.s)){
@@ -3724,7 +3904,29 @@ const Scheduler = {
         if(it.out && it.sec !== null && it.sec !== undefined) setSec(r.s, it.sec);
         else clearSec(r.s);
       }
+      /* 上一车「同一位号」里有被手动清空的排（那件产品报废不要了），
+         而这一排还是自动算出来的 → 时间标红，提示这里需要自己确认 */
+      let needFix = false;
+      const _t = String(r.title || '').trim();
+      if(c > 0 && _t && !Flags.isManualStart(c, r.s) && !T()[fk.autoFill(c, r.s)]){
+        const vPrev0 = pref(c - 1);
+        for(let ps = 0; ps < CFG.SUBS; ps++){
+          if(!Flags.isManualClear(c - 1, ps)) continue;
+          const pt = $(`title_${vPrev0}_s${ps}_i1`);
+          if(pt && pt.value.trim() === _t){ needFix = true; break; }
+        }
+        if(needFix) needFix = !!String(r.startEl.value || '').trim();
+      }
+      if(r.startEl.classList) r.startEl.classList.toggle('needs-fix', needFix);
       Sync.rowToB_F(pref(c), r.s, true);
+      /* 标红的那一排，备注框提示「故障位，填处理完时间」，一眼能找到要改的地方 */
+      try {
+        const rk = $(`remark_${pref(c)}_s${r.s}`);
+        if(rk){
+          if(needFix) rk.placeholder = '故障位，填处理完时间';
+          else Sync.remarkPlaceholder(pref(c), r.s);
+        }
+      } catch(_e){}
     });
   },
   /* 空位填充：只负责改位号，时间交给普通计算 */
@@ -3785,6 +3987,52 @@ const Scheduler = {
       }
     });
   },
+  /* 统一刷「故障位」提示：按 needs-fix 类，把所有备注框的提示文字对齐一次。
+     放在 _doUpdate / loadTab 的最后执行，避免中途被 Sync.remarkPlaceholder 覆盖 */
+  applyFixHints(){
+    const TXT = '故障位，填处理完时间';
+    for(let c = 0; c < CFG.CARS; c++){
+      const v = pref(c);
+      for(let s = 0; s < CFG.SUBS; s++){
+        const sEl = $(`start_${v}_s${s}_i1`);
+        if(!sEl) continue;
+        const bad = !!(sEl.classList && sEl.classList.contains('needs-fix'));
+        /* 备注里有内容时提示文字看不见，就把这一排的时间标红提示 */
+        const nk0 = $(`name_${v}_s${s}_i1`);
+        const rk0 = $(`remark_${v}_s${s}`);
+        const hasNote = !!((nk0 && String(nk0.value || '').trim()) || (rk0 && String(rk0.value || '').trim()));
+        if(sEl.classList) sEl.classList.toggle('needs-fix-red', bad && hasNote);
+        /* 卡片里的「备注」输入框：和「车班次重复」同款（加类 + 存原 placeholder） */
+        for(let i = 1; i <= 6; i++){
+          const nk = $(`name_${v}_s${s}_i${i}`);
+          if(!nk) continue;
+          const has = nk.classList.contains('needs-fix-note');
+          if(bad && !has){
+            if(!nk.dataset.ph0) nk.dataset.ph0 = nk.getAttribute('placeholder') || '备注';
+            nk.classList.add('needs-fix-note');
+            nk.setAttribute('placeholder', TXT);
+            nk.setAttribute('title', TXT);
+          } else if(!bad && has){
+            nk.classList.remove('needs-fix-note');
+            nk.setAttribute('placeholder', nk.dataset.ph0 || '备注');
+            nk.removeAttribute('title');
+          }
+        }
+        /* 每排右侧的大备注框 */
+        const rk = $(`remark_${v}_s${s}`);
+        if(rk){
+          if(bad){
+            if(!rk.dataset.ph0) rk.dataset.ph0 = rk.getAttribute('placeholder') || '备注...';
+            rk.classList.add('needs-fix-note');
+            rk.setAttribute('placeholder', TXT);
+          } else {
+            rk.classList.remove('needs-fix-note');
+            Sync.remarkPlaceholder(v, s);
+          }
+        }
+      }
+    }
+  },
   fillEmptySlots(carIdx){
     const v = pref(carIdx);
     const durEl = $('processTime_v0');
@@ -3817,12 +4065,14 @@ const Scheduler = {
     // 1～2 个空位取时间最小的；3～5 个取时间最大的
     const picked = (nEmpty <= 2) ? byTime.slice(0, take) : byTime.slice(byTime.length - take);
 
-    // 位号数字小的放最下面：先按数字升序，再按计算方向决定配对顺序
-    // forward 从上往下填（s 递增），需把大数给上面的空位；backward 反之
+    /* 填充方向：以「第一台有空位的车」为准
+       —— 空位在下面（排在原有排之后）就从上往下填，空位在上面就从下往上填，
+          保证同一组里永远是「原有排先算、空位后算」，空位不会抢先拿到起点 */
+    const fillDir = Scheduler._forceDir || Scheduler._dir;
     const numOf = tt => { const m = String(tt).match(/\d+/); return m ? parseInt(m[0], 10) : Number.MAX_SAFE_INTEGER; };
     const ascTitles = picked.map(pp => pp.title).sort((a,b) => numOf(a) - numOf(b));
-    const titles = (Scheduler._dir === 'forward') ? ascTitles.slice().reverse() : ascTitles;
-    const slots = empty.slice().sort((a,b) => (Scheduler._dir === 'forward') ? (a.sIdx - b.sIdx) : (b.sIdx - a.sIdx));
+    const titles = (fillDir === 'forward') ? ascTitles.slice().reverse() : ascTitles;
+    const slots = empty.slice().sort((a,b) => (fillDir === 'forward') ? (a.sIdx - b.sIdx) : (b.sIdx - a.sIdx));
 
     // 位号不够时循环使用，把空位填满
     for(let i = 0; i < slots.length; i++){
@@ -4104,6 +4354,7 @@ const Renderer = {
     h += `<div class="car-header">`;
     h += `<div class="car-header-left">`;
     h += `<h2 class="${titleCls}">${CFG.CAR_NAMES[c]}</h2>`;
+    h += `<span class="dir-badge" id="dirBadge_${v}" style="display:none;"></span>`;
     if(!HeaderFields.hidden('carNav')){
       h += `<div class="slide-btn" data-action="scroll-cars" data-dir="-1">▲ 上一车</div>`;
       h += `<div class="slide-btn" data-action="scroll-cars" data-dir="1">▼ 下一车</div>`;
@@ -4173,7 +4424,7 @@ const Renderer = {
       <div class="clear-btn" data-action="clear-card" data-car="${carIdx}" data-s="${sIdx}" data-i="${colIdx}" title="清除该位号内容"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div>
       <div class="undo-btn${UndoClear.has(carIdx,sIdx,colIdx) ? ' on' : ''}" data-action="undo-clear" data-car="${carIdx}" data-s="${sIdx}" data-i="${colIdx}" title="撤销上一步清除">↺</div>
       <div class="card-left-col">
-        <span class="left-label">${sideLabel}</span>
+        <span class="left-label" data-car="${carIdx}" data-s="${sIdx}">${sideLabel}</span>
         <input type="text" class="left-title-input calc-input" id="title_${v}_s${sIdx}_i${colIdx}" data-role="title" data-car="${carIdx}" data-s="${sIdx}" value="" placeholder=" " inputmode="numeric" pattern="[0-9#]*" enterkeyhint="done" ${ro}>
       </div>
       <div class="card-right-col card-stack">
@@ -4298,6 +4549,75 @@ function syncHeaderFieldFromV0(field, value){
 }
 
 const RemarkNav = {};
+
+/* 测试用默认值：开关打开时，模板1 第1~4排、模板2 第3~6排的第一车，格子为空时自动预填 */
+/* 车头栏显示当前计算方向（后台「测试」里打开才显示） */
+const DirBadge = {
+  KEY: 'luotong_show_dir_v1',
+  on(){ try { return localStorage.getItem(this.KEY) === 'on'; } catch(e){ return false; } },
+  set(v){ try { localStorage.setItem(this.KEY, v ? 'on' : 'off'); } catch(e){} },
+  refresh(){
+    const on = this.on();
+    const eff = (typeof Scheduler !== 'undefined' && Scheduler._forceDir) ? Scheduler._forceDir
+              : ((typeof Scheduler !== 'undefined' && Scheduler._dir) ? Scheduler._dir : null);
+    /* 60 头模式界面上下反转，视觉方向要反过来算 */
+    let fwdVisual = eff === 'forward';
+    if(Reverse.on()) fwdVisual = (eff === 'backward');
+    const txt = eff ? (fwdVisual ? '↑ 从上往下' : '↓ 从下往上') : '';
+    for(let c = 0; c < CFG.CARS; c++){
+      const el = $('dirBadge_v' + c);
+      if(!el) continue;
+      if(!on){ el.style.display = 'none'; continue; }
+      el.style.display = '';
+      if(el.textContent !== txt) el.textContent = txt;
+    }
+  }
+};
+
+const TestData = {
+  MAP: {
+    0: { 1: '9:44', 2: '9:22', 3: '9:33', 4: '9:11' },
+    1: { 3: '9:44', 4: '9:22', 5: '9:33', 6: '9:11' },
+    2: { 1: '9:33', 2: '9:44' },
+    3: { 5: '9:44', 6: '9:33' }
+  },
+  KEY: 'luotong_test_data_v1',
+  _done: {},
+  on(){ try { return localStorage.getItem(TestData.KEY) === 'on'; } catch(e){ return false; } },
+  set(v){ try { localStorage.setItem(TestData.KEY, v ? 'on' : 'off'); } catch(e){} },
+  /* 测试模式：每次进入相当于做一遍「重置」——清空所有录入内容，
+     只保留批号/工艺/个数/旦数等重置本来就保留的项，然后再铺上测试时间 */
+  resetEveryOpen(){
+    if(!this.on()) return;
+    this._done = {};
+    try {
+      App.resetAll();          /* 复用现成的重置：清空数据、清位号、清标记、清填充开关 */
+    } catch(e){}
+    this._done = {};
+  },
+  seed(tab){
+    if(!this.on()) return;
+    const per = this.MAP[tab];
+    if(!per) return;
+    if(S.tab !== tab) return;
+    const v = pref(0);
+    let touched = false;
+    Object.keys(per).forEach(sn => {
+      const s = +sn - 1;
+      const sEl = $(`start_${v}_s${s}_i1`);
+      if(!sEl) return;
+      if(sEl.value === per[sn]) return;
+      sEl.value = per[sn];
+      Flags.manualStart(0, s, true);
+      sEl.dispatchEvent(new Event('input', { bubbles: true }));
+      touched = true;
+    });
+    if(touched){
+      try { Scheduler.updateFrom(0); } catch(e){}
+      Store.save();
+    }
+  }
+};
 
 const App = {
   switchTab(index){
@@ -4450,6 +4770,8 @@ const App = {
     updateTitleCustomMarks();
     Renderer.updateDirBtn();
     refreshManualDots();   /* 载入/切模板后按标记重建圆点，重进也保留 */
+    try { TestData.seed(S.tab); } catch(e){}
+    try { Scheduler.applyFixHints(); } catch(e){}
   },
   toggleEmptySlot(carIdx){
     if(S.locked) return;
@@ -4690,7 +5012,10 @@ const App = {
     const cur = el.value.trim();
     if(cur === '288') el.value = '48';
     else el.value = '288';
+    /* 手动点了这个按钮，就当作手动改过个数：之后不再自动计算 */
+    T()['countManual_v' + (+carIdx)] = true;
     AutoSize.byId(el);
+    updateCountWarnings();
     Store.saveDebounced();
   },
   /* 撤销最近一次 × 清除，只恢复那一格被清掉的内容 */
@@ -4758,9 +5083,7 @@ const App = {
       const clearedStart = $(`start_${v}_s${sIdx}_i${colNum}`);
       if(clearedStart && clearedStart.dataset) delete clearedStart.dataset.sec;
       Flags.manualStart(carIdx, sIdx, false);
-      const titleEl = $(`title_${v}_s${sIdx}_i1`);
-      /* 位号也恢复原样：回到本模板本排的默认编号；实验/ST-48 模板默认无位号 */
-      if(titleEl) titleEl.value = S.tab <= 3 ? ((6 - sIdx + S.tab * 6) + '#') : '';
+      /* 点 × 只清内容，位号保持原样不动 */
       /* 点 × 就是「这格已清空」：重算时保持空，不被上一车同一位号的值填回来 */
       Flags.manualClear(carIdx, sIdx, true);
       const afKey = fk.autoFill(carIdx, sIdx);
@@ -4774,6 +5097,8 @@ const App = {
     Sync.dates();
     try { recountCarCount(carIdx); } catch(e){}
     Store.saveDebounced();
+    /* 点 × 清空后：本车不动，从下一车往后重算，让下游知道这一排已经清空 */
+    if((carIdx + 1) < CFG.CARS) Scheduler.updateFrom(carIdx + 1);
     updateTitleCustomMarks();
     if(typeof TF.checkDuplicates === 'function') TF.checkDuplicates();
     refreshManualDots(carIdx, sIdx);   /* 只刷这一排，不全表扫 */
@@ -4782,6 +5107,7 @@ const App = {
   resetContent(allTabs){
     if(S.locked) return;
     UndoClear.clearAll();
+    if(typeof TestData !== 'undefined') TestData._done = {};
     Store.save();
     Store.saveBeforeReset();
     const targetTabs = allTabs ? Array.from({length: CFG.TEMPLATES}, (_, i) => i) : [S.tab];
@@ -5066,8 +5392,21 @@ const Auth = {
 };
 
 const AdminPanel = {
+  _tabsBound: false,
+  bindTabs(){
+    if(this._tabsBound) return;
+    this._tabsBound = true;
+    document.addEventListener('click', (e) => {
+      const tab = (e.target && e.target.closest) ? e.target.closest('#adminPanelModal .admin-tab') : null;
+      if(!tab) return;
+      const pane = tab.dataset.pane;
+      document.querySelectorAll('#adminPanelModal .admin-tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('#adminPanelModal .admin-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === pane));
+    }, false);
+  },
   open(){
     AdminPanel.renderAll();
+    AdminPanel.bindTabs();
     Modals.open('adminPanelModal');
   },
   renderAll(){
@@ -5173,6 +5512,10 @@ const AdminPanel = {
     $('settingCarWidthMobile').value = localStorage.getItem(CFG.KEY.W_MOBILE) || '';
     $('settingItemHeight').value = localStorage.getItem(CFG.KEY.ITEM_H) || '';
     $('settingMissingTimeHighlight').checked = localStorage.getItem('luotong_missing_time_highlight_v1') !== 'false';
+    const tdb = $('settingTestData');
+    if(tdb) tdb.checked = (typeof TestData !== 'undefined') && TestData.on();
+    const sdb = $('settingShowDir');
+    if(sdb) sdb.checked = (typeof DirBadge !== 'undefined') && DirBadge.on();
     $('settingGuideAlways').checked = localStorage.getItem('luotong_guide_always_v1') === 'true';
     $('newPassword').value = '';
     $('confirmPassword').value = '';
@@ -5188,6 +5531,10 @@ const AdminPanel = {
     localStorage.setItem(CFG.KEY.W_MOBILE, $('settingCarWidthMobile').value);
     localStorage.setItem(CFG.KEY.ITEM_H, $('settingItemHeight').value);
     localStorage.setItem('luotong_missing_time_highlight_v1', $('settingMissingTimeHighlight').checked ? 'true' : 'false');
+    const tdcb = $('settingTestData');
+    if(tdcb && typeof TestData !== 'undefined') TestData.set(tdcb.checked);
+    const sdcb = $('settingShowDir');
+    if(sdcb && typeof DirBadge !== 'undefined') DirBadge.set(sdcb.checked);
     localStorage.setItem('luotong_guide_always_v1', $('settingGuideAlways').checked ? 'true' : 'false');
     showToast('设置已保存，正在刷新','ok');
     setTimeout(function(){location.reload()},900);
@@ -5433,7 +5780,13 @@ const Events = {
     if(role === 'start'){
       el._dirty = true;
       const _c = +el.dataset.car, _s = +el.dataset.s;
-      T()['freezeFill_v' + _c] = true;
+      /* 改的是空位填充填进去的排：关掉这台车的空位填充开关，位号停在当前布局 */
+      el._wasAutoFill = !!T()[fk.autoFill(_c, _s)] || (fk.autoFillOldTitle(_c, _s) in T());
+      if(el._wasAutoFill){
+        Flags.emptyFill(_c, false);
+        T()['freezeFill_v' + _c] = true;   /* 同时挡住 clearAutoFill，避免重算时还原位号 */
+        try { Renderer.updateEmptySlotBtns(); } catch(_e2){}
+      }
       delete T()[Scheduler.secKey(pref(_c), _s)];   /* 人工输入只到分钟，旧秒作废 */
       if(el.dataset) delete el.dataset.sec;   /* 手动改过这一车：位号固定，不再被重排 */
       delete T()[fk.autoFill(_c, _s)];
@@ -5457,6 +5810,8 @@ const Events = {
   onTitleInput(el){
     const c = +el.dataset.car, s = +el.dataset.s;
     const v = pref(c);
+    /* 没开空位填充时，改过位号的这一排本轮排到最后算，不抢组首 */
+    if(!Flags.emptyFill(c)) Scheduler._tailRow = c + '|' + s;
     T()['freezeFill_v' + c] = true;   /* 手动改过这一车：位号固定，不再被重排 */
     delete T()[fk.autoFill(c, s)];
     /* 位号被删空：重新作为空位，允许填充补位 */
@@ -5541,6 +5896,21 @@ const Events = {
     } else {
       el.value = U.autoFormat(raw);
     }
+    /* 标红的故障位：你只填一个时间，自动再加一个工艺时间后写入 */
+    try {
+      if(el.classList && el.classList.contains('needs-fix')){
+        const dEl0 = $('processTime_v0');
+        const dur0 = dEl0 ? U.toSec(dEl0.value) : null;
+        const base0 = U.toSec(el.value);
+        if(dur0 !== null && base0 !== null){
+          el.value = U.toHM(base0 + dur0);
+          el.classList.remove('needs-fix');
+          const rk0 = $(`remark_${pref(+el.dataset.car)}_s${+el.dataset.s}`);
+          if(rk0) Sync.remarkPlaceholder(pref(+el.dataset.car), +el.dataset.s);
+        }
+      }
+    } catch(_e){}
+
     const touched = !!el._dirty;
     if(el._dirty){
       const v = el.value.trim();
@@ -5559,12 +5929,29 @@ const Events = {
       if(typeof App !== 'undefined' && App.refreshUndoBtns) App.refreshUndoBtns();
     }
     const nowEmpty = !el.value.trim();
-    if(changed && nowEmpty) Store.saveDebounced();
+    if(changed && nowEmpty){
+      /* 删空：连同这一排的精确秒数缓存一起清掉，否则下游会沿用删掉前的旧值 */
+      try {
+        const _c0 = +el.dataset.car, _s0 = +el.dataset.s;
+        delete T()[Scheduler.secKey(pref(_c0), _s0)];
+        if(el.dataset) delete el.dataset.sec;
+        if(el.classList) el.classList.remove('needs-fix');
+      } catch(_e){}
+      Store.saveDebounced();
+      /* 本车不动，但从下一车往后重算：让下游知道这一排已经清空，好把提示标出来 */
+      if((+el.dataset.car + 1) < CFG.CARS) Scheduler.updateFrom(+el.dataset.car + 1);
+    }
+    const wasAutoRow = !!el._wasAutoFill;
+    el._wasAutoFill = false;
     if(changed && !nowEmpty && !isManualOnlyTab()){
-      const mm = /^start_(v\d+)_s(\d+)_i1$/.exec(el.id || '');
-      const tEl = mm ? $('title_' + mm[1] + '_s' + mm[2] + '_i1') : null;
-      const ttl = tEl ? String(tEl.value || '').trim() : '';
-      Scheduler.updateFrom(+el.dataset.car);
+      if(wasAutoRow){
+        /* 改的是填充排：也从本车开始往后算 */
+        Scheduler.updateFrom(+el.dataset.car);
+        Store.save();
+      } else {
+        Scheduler.updateFrom(+el.dataset.car);
+        Store.save();   /* 手填时间立即落盘 */
+      }
     }
     if(changed) refreshManualDots(+el.dataset.car, +el.dataset.s);
   },
@@ -5582,6 +5969,10 @@ const Events = {
     el.value = formatted;
     if(c === 0){ syncTitleFromV0(formatted, s); }
     else { Sync.titles(pref(c), s); }
+    /* 没开空位填充：这一排本轮排到最后算；并取消输入时排队的防抖重算，
+       否则 180ms 后又算一遍（那时标记已清），顺序会被换回来 */
+    if(!Flags.emptyFill(c)) Scheduler._tailRow = c + '|' + s;
+    if(Scheduler._timer){ clearTimeout(Scheduler._timer); Scheduler._timer = null; }
     if(!isManualOnlyTab()) Scheduler.updateFrom(c);
     updateTitleCustomMarks();
     Store.save();
@@ -6448,6 +6839,7 @@ function boot(){
 
     Events.init();
     Events.initSwipeTab();
+    try { TestData.resetEveryOpen(); } catch(e){}
     App.loadTab();
 
     for(let c = 0; c < CFG.CARS; c++){
@@ -6464,7 +6856,7 @@ function boot(){
     try { ViewPos.restore(); } catch(e) {}
     try { Sync.dates(0); } catch(e) {}
 
-    TimeTip.bind();
+    RemarkCopy.bindLabel();
     ScrollGuard.bind();
     Renderer.updateDirBtn();
     App.syncReverseBtn();
