@@ -133,8 +133,9 @@ html[data-theme="dark"] .dir-badge{background:#233246;color:#8fc0f0}
 .opt-btn:hover{filter:brightness(.97)}
 .opt-btn:active{transform:scale(.9)}
 .opt-btn.fg.alt{border-color:#ff9500;background:#fff4e6;color:#ff9500}
+.opt-btn.fg{border-color:#34c759;background:#e8f8ee;color:#34c759}
 .opt-btn.ab{border-color:#34c759;background:#e8f8ee;color:#34c759}
-.opt-btn.ab.alt{border-color:#af52de;background:#f4eafc;color:#af52de}
+.opt-btn.ab.alt{border-color:#ff9500;background:#fff4e6;color:#ff9500}
 .opt-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 
 .count-toggle-btn{flex-shrink:0;height:18px;font-size:10px;margin-left:2px;padding:0 6px;min-width:44px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
@@ -786,8 +787,9 @@ html[data-theme="dark"] .series-box .dash{color:#8a94a2}
 /* 方向/开关按钮 */
 html[data-theme="dark"] .opt-btn{border-color:#3d7fc4;background:#1b3a5c;color:#6fb6ff}
 html[data-theme="dark"] .opt-btn.fg.alt{border-color:#b57a28;background:#3a2c18;color:#ffb043}
+html[data-theme="dark"] .opt-btn.fg{border-color:#357c4c;background:#1b3324;color:#57d47f}
 html[data-theme="dark"] .opt-btn.ab{border-color:#357c4c;background:#1b3324;color:#57d47f}
-html[data-theme="dark"] .opt-btn.ab.alt{border-color:#7d4cab;background:#32243f;color:#c98cf0}
+html[data-theme="dark"] .opt-btn.ab.alt{border-color:#b57a28;background:#3a2c18;color:#ffb043}
 
 /* 位号格 */
 html[data-theme="dark"] .header-cell{background:#1b3a5c;border-color:#3d7fc4;color:#6fb6ff}
@@ -1289,6 +1291,19 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                         <input type="checkbox" id="settingShowDir" style="width:18px;height:18px;">
                         车头栏显示当前方向
                     </label>
+                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;margin-top:10px;">
+                        <input type="checkbox" id="settingFixAddDur" style="width:18px;height:18px;">
+                        故障位时间自动加一个工艺时间
+                    </label>
+                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;margin-top:10px;">
+                        <input type="checkbox" id="settingTfAutoNext" style="width:18px;height:18px;">
+                        车班次填完自动跳下一排
+                    </label>
+                    <div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0 0 28px;">
+                        <span>等待</span>
+                        <input type="text" id="settingTfAutoNextMs" inputmode="numeric" placeholder="800" style="width:80px;box-sizing:border-box;font-size:13px;padding:5px 8px;border:1px solid #dce2ec;border-radius:8px;text-align:center;">
+                        <span>毫秒</span>
+                    </div>
                 </div>
                 </div><div class="admin-pane" data-pane="account"><div class="admin-section">
                     <div class="admin-section-title">修改管理密码</div>
@@ -1312,7 +1327,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v1.99<br>
+                    满卷时间计算工具 v2.00<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1730,9 +1745,18 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.00', date: '2026-12-15', items: [
+    '调整：截止点的分界改为夜班 17:00~次日 4:59 算到 8:39，白班 5:00~16:59 算到 20:39',
+    '调整：截止判断改成从起点一路累加，不再受日期影响（夜班跨零点也按同一个起点算）',
+    '新增：后台「测试」里的「故障位时间自动加一个工艺时间」开关',
+    '新增：后台「测试」里的「车班次填完自动跳下一排」开关与等待毫秒（默认 800）',
+    '新增：后台所有勾选框改为勾选即生效，只有改密码和排版设置需要点保存',
+    '调整：F/A、G/B 按钮统一成两组配色（默认绿、切换后橙）',
+    '调整：故障位提示文字改为「上游故障位，需修改满卷时间」'
+  ]},
   { version: 'v1.99', date: '2026-12-11', items: [
     '新增：长按位号标签，可按位号把这一排的备注复制到其它车（勾选车辆，只写同位号的排）',
-    '新增：上一台车同一位号被手动清空（报废不要了）时，下游对应位号的时间会提示重填；备注框显示「故障位，填处理完时间」，填好时间会自动再加一个工艺时间',
+    '新增：上一台车同一位号被手动清空（报废不要了）时，下游对应位号的时间会提示重填；备注框显示「上游故障位，需修改满卷时间」，填好时间会自动再加一个工艺时间',
     '新增：后台「测试」里的「车头栏显示当前方向」，打开后每台车车名旁显示 ↓ 从下往上 / ↑ 从上往下',
     '新增：后台管理分成「显示 / 计算 / 测试 / 账号」四页，不再挤在一屏',
     '调整：截止分界改为 19 点后截止次日 8:39、7 点后截止当天 20:39',
@@ -2367,13 +2391,17 @@ const U = {
     return (d+1)*CFG.DAY + CFG.SHIFT_840;
   },
   /* 本班唯一截止点：由第一车（上班起点）决定，全表统一使用 */
+  /* 截止点只看第一车起点：6:00~11:59 → 20:39；18:00~次日 5:59 → 次日 8:39 */
   shiftLimit(sec){
     if(sec === null || sec === undefined || isNaN(sec)) return null;
     const d = Math.floor(sec / CFG.DAY);
     const t = sec % CFG.DAY;
-    if(t >= 19*3600) return (d+1)*CFG.DAY + CFG.SHIFT_840;   /* 19 点后起点：截止次日 8:39 */
-    if(t >= 7*3600)  return d*CFG.DAY + CFG.SHIFT_2040;      /* 7 点后起点：截止当天 20:39 */
-    return d*CFG.DAY + CFG.SHIFT_840;                        /* 7 点前起点：截止当天 8:39 */
+    /* 夜班：17:00 ~ 次日 4:59 → 累计算到 8:39
+       白班：5:00 ~ 16:59     → 累计算到 20:39
+       （夜班不再区分是哪个 8:39，累加到距起点 8:39 为止即可） */
+    if(t >= 17*3600) return d*CFG.DAY + CFG.SHIFT_840;
+    if(t >= 5*3600)  return d*CFG.DAY + CFG.SHIFT_2040;
+    return d*CFG.DAY + CFG.SHIFT_840;
   },
   isEditable(el){ if(!el) return false; const t = el.tagName; return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT'; }
 };
@@ -3685,12 +3713,17 @@ const Calc = {
     });
   },
   /* 推进一格：返回 {sec, out}；越过班次边界时 out 为空、sec 为 null */
+  /* 从起点一路累加，加到截止点为止；只算「距起点过了多久」，不看日期 */
   advance(cur, dur, limit){
     const next = cur + dur;
-    /* limit：本班截止点（绝对秒）。没有截止点时不限制 */
     if(limit === null || limit === undefined) return { sec: next, out: U.fmtTime(next) };
-    if(next > limit) return { sec: null, out: '' };
-    return { sec: (next === limit) ? null : next, out: U.fmtTime(next) };
+    const st = Scheduler._startClock;
+    const limC = limit % CFG.DAY;
+    if(st === null || st === undefined) return { sec: next, out: U.fmtTime(next) };
+    const spent = ((next % CFG.DAY) - st + CFG.DAY) % CFG.DAY;
+    const span  = ((limC - st) + CFG.DAY) % CFG.DAY;
+    if(spent > span) return { sec: null, out: '' };
+    return { sec: next, out: U.fmtTime(next) };
   }
 };
 
@@ -3779,6 +3812,10 @@ const Scheduler = {
     } catch(e){}
     /* 第一车是上班起点：用它的最早时间定本班截止点，全表统一使用 */
     Scheduler._limit = U.shiftLimit(Scheduler.shiftStartSec());
+    Scheduler._startClock = (function(){
+      const st = Scheduler.shiftStartSec();
+      return (st === null || st === undefined) ? null : (st % CFG.DAY);
+    })();
     /* 手动改过的车固定位号：不再每轮还原重填，其他车保持原样 */
     if(onlyTitle === undefined){
       for(let c = from; c < CFG.CARS; c++){
@@ -3919,11 +3956,11 @@ const Scheduler = {
       }
       if(r.startEl.classList) r.startEl.classList.toggle('needs-fix', needFix);
       Sync.rowToB_F(pref(c), r.s, true);
-      /* 标红的那一排，备注框提示「故障位，填处理完时间」，一眼能找到要改的地方 */
+      /* 标红的那一排，备注框提示「上游故障位，需修改满卷时间」，一眼能找到要改的地方 */
       try {
         const rk = $(`remark_${pref(c)}_s${r.s}`);
         if(rk){
-          if(needFix) rk.placeholder = '故障位，填处理完时间';
+          if(needFix) rk.placeholder = '上游故障位，需修改满卷时间';
           else Sync.remarkPlaceholder(pref(c), r.s);
         }
       } catch(_e){}
@@ -3990,7 +4027,7 @@ const Scheduler = {
   /* 统一刷「故障位」提示：按 needs-fix 类，把所有备注框的提示文字对齐一次。
      放在 _doUpdate / loadTab 的最后执行，避免中途被 Sync.remarkPlaceholder 覆盖 */
   applyFixHints(){
-    const TXT = '故障位，填处理完时间';
+    const TXT = '上游故障位，需修改满卷时间';
     for(let c = 0; c < CFG.CARS; c++){
       const v = pref(c);
       for(let s = 0; s < CFG.SUBS; s++){
@@ -5407,6 +5444,7 @@ const AdminPanel = {
   open(){
     AdminPanel.renderAll();
     AdminPanel.bindTabs();
+    AdminPanel.bindInstant();
     Modals.open('adminPanelModal');
   },
   renderAll(){
@@ -5507,6 +5545,45 @@ const AdminPanel = {
       setTimeout(() => location.reload(), 700);
     });
   },
+  /* 后台开关统一：勾选立即生效并落盘，只有改密码与排版设置需要点保存 */
+  bindInstant(){
+    const bindChk = (id, key, onVal, offVal) => {
+      const el = $(id);
+      if(!el || el._instantBound) return;
+      el._instantBound = true;
+      el.addEventListener('change', () => {
+        try { localStorage.setItem(key, el.checked ? onVal : offVal); } catch(e){}
+        if(id === 'settingMissingTimeHighlight'){
+          try { document.documentElement.classList.toggle('missing-time-highlight', el.checked); } catch(e){}
+          try { updateCountWarnings(); } catch(e){}
+        }
+        if(id === 'settingShowDir'){ try { DirBadge.refresh(); } catch(e){} }
+        showToast(el.checked ? '已开启' : '已关闭');
+      });
+    };
+    bindChk('settingMissingTimeHighlight', 'luotong_missing_time_highlight_v1', 'true', 'false');
+    bindChk('settingGuideAlways',         'luotong_guide_always_v1',        'true', 'false');
+    bindChk('settingTestData',            'luotong_test_data_v1',           'on',   'off');
+    bindChk('settingShowDir',             'luotong_show_dir_v1',            'on',   'off');
+    bindChk('settingFixAddDur',           'luotong_fix_add_dur_v1',         'on',   'off');
+    bindChk('settingTfAutoNext',          'luotong_tf_auto_next_v1',        'on',   'off');
+    /* 车班次等待毫秒：改完立即存 */
+    const msIn = $('settingTfAutoNextMs');
+    if(msIn && !msIn._instantBound){
+      msIn._instantBound = true;
+      const saveMs = () => {
+        let vv = parseInt(String(msIn.value || '').trim(), 10);
+        if(!(vv > 0)) vv = 800;
+        if(vv < 200) vv = 200;
+        if(vv > 5000) vv = 5000;
+        msIn.value = String(vv);
+        try { localStorage.setItem('luotong_tf_auto_next_ms_v1', String(vv)); } catch(e){}
+      };
+      msIn.addEventListener('change', saveMs);
+      msIn.addEventListener('blur', saveMs);
+    }
+    /* 日期自动换日：原来在 init 绑定的，这里统一不重复绑 */
+  },
   fillSettings(){
     $('settingCarWidthDesktop').value = localStorage.getItem(CFG.KEY.W_DESKTOP) || '';
     $('settingCarWidthMobile').value = localStorage.getItem(CFG.KEY.W_MOBILE) || '';
@@ -5516,6 +5593,11 @@ const AdminPanel = {
     if(tdb) tdb.checked = (typeof TestData !== 'undefined') && TestData.on();
     const sdb = $('settingShowDir');
     if(sdb) sdb.checked = (typeof DirBadge !== 'undefined') && DirBadge.on();
+    const tan = $('settingTfAutoNext'), tanMs = $('settingTfAutoNextMs');
+    if(tan) tan.checked = (function(){ try { return localStorage.getItem('luotong_tf_auto_next_v1') === 'on'; } catch(e){ return false; } })();
+    if(tanMs) tanMs.value = (function(){ try { return localStorage.getItem('luotong_tf_auto_next_ms_v1') || '800'; } catch(e){ return '800'; } })();
+    const fab = $('settingFixAddDur');
+    if(fab) fab.checked = (function(){ try { return localStorage.getItem('luotong_fix_add_dur_v1') === 'on'; } catch(e){ return false; } })();
     $('settingGuideAlways').checked = localStorage.getItem('luotong_guide_always_v1') === 'true';
     $('newPassword').value = '';
     $('confirmPassword').value = '';
@@ -5535,6 +5617,17 @@ const AdminPanel = {
     if(tdcb && typeof TestData !== 'undefined') TestData.set(tdcb.checked);
     const sdcb = $('settingShowDir');
     if(sdcb && typeof DirBadge !== 'undefined') DirBadge.set(sdcb.checked);
+    const tancb = $('settingTfAutoNext'), tanMsIn = $('settingTfAutoNextMs');
+    if(tancb){ try { localStorage.setItem('luotong_tf_auto_next_v1', tancb.checked ? 'on' : 'off'); } catch(e){} }
+    if(tanMsIn){
+      let vv = parseInt(String(tanMsIn.value || '').trim(), 10);
+      if(!(vv > 0)) vv = 800;
+      if(vv < 200) vv = 200;
+      if(vv > 5000) vv = 5000;
+      try { localStorage.setItem('luotong_tf_auto_next_ms_v1', String(vv)); } catch(e){}
+    }
+    const fabcb = $('settingFixAddDur');
+    if(fabcb){ try { localStorage.setItem('luotong_fix_add_dur_v1', fabcb.checked ? 'on' : 'off'); } catch(e){} }
     localStorage.setItem('luotong_guide_always_v1', $('settingGuideAlways').checked ? 'true' : 'false');
     showToast('设置已保存，正在刷新','ok');
     setTimeout(function(){location.reload()},900);
@@ -5802,10 +5895,51 @@ const Events = {
     if(role === 'tf'){
       if(/_i1$/.test(el.id || '')) Sync.rowToB_F(pref(+el.dataset.car), +el.dataset.s, true);
       Store.saveDebounced();
+      /* 车班次填完整就自动跳到下一排，不用再按回车 */
+      try { Events.autoNextRow(el); } catch(_e){}
       return;
     }
     if(role === 'row'){ Sync.rowToB_F(pref(+el.dataset.car), +el.dataset.s, true); if(typeof TF.refreshNoteDup === 'function') TF.refreshNoteDup(el); Store.saveDebounced(); return; }
     if(role === 'header'){ Events.onHeaderInput(el); return; }
+  },
+  /* 车班次输完后停约 1 秒没继续输入，自动跳到下一排第一格 */
+  _tfTimer: null,
+  tfAutoNextOn(){
+    try { return localStorage.getItem('luotong_tf_auto_next_v1') === 'on'; } catch(e){ return false; }
+  },
+  tfAutoNextMs(){
+    let v = 0;
+    try { v = parseInt(localStorage.getItem('luotong_tf_auto_next_ms_v1'), 10); } catch(e){}
+    if(!(v > 0)) v = 800;
+    if(v < 200) v = 200;
+    if(v > 5000) v = 5000;
+    return v;
+  },
+  autoNextRow(el){
+    if(!el || S.locked) return;
+    if(!Events.tfAutoNextOn()) return;
+    if(el.readOnly || el.disabled) return;
+    const m = String(el.id || '').match(/^tf_(v\d+)_s(\d+)_i1$/);
+    if(!m) return;
+    if(Events._tfTimer){ clearTimeout(Events._tfTimer); Events._tfTimer = null; }
+    const raw0 = String(el.value || '').trim();
+    if(!raw0) return;
+    Events._tfTimer = setTimeout(() => {
+      Events._tfTimer = null;
+      if(document.activeElement !== el) return;          /* 已经离开这格就不管了 */
+      const raw = String(el.value || '').trim();
+      if(!raw) return;
+      const res = TF.parse(raw);
+      if(!res.ok || !res.train || !res.shift) return;     /* 解析不完整就不跳 */
+      const nextId = Events.nextRowId('tf', m[1], +m[2]);
+      if(!nextId) return;
+      const next = $(nextId);
+      if(!next || next.disabled || next.readOnly) return;
+      const block = next.closest ? next.closest('.car-block') : null;
+      if(block && block.classList.contains('collapsed')) return;
+      TF.commit(el);
+      try { next.focus(); next.select(); } catch(_e){}
+    }, Events.tfAutoNextMs());
   },
   onTitleInput(el){
     const c = +el.dataset.car, s = +el.dataset.s;
@@ -5896,9 +6030,10 @@ const Events = {
     } else {
       el.value = U.autoFormat(raw);
     }
-    /* 标红的故障位：你只填一个时间，自动再加一个工艺时间后写入 */
+    /* 标红的故障位：开关打开时，填的时间会自动再加一个工艺时间后写入 */
     try {
-      if(el.classList && el.classList.contains('needs-fix')){
+      const fixAddDur = (function(){ try { return localStorage.getItem('luotong_fix_add_dur_v1') === 'on'; } catch(e){ return false; } })();
+      if(fixAddDur && el.classList && el.classList.contains('needs-fix')){
         const dEl0 = $('processTime_v0');
         const dur0 = dEl0 ? U.toSec(dEl0.value) : null;
         const base0 = U.toSec(el.value);
