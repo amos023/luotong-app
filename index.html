@@ -1327,7 +1327,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.03<br>
+                    满卷时间计算工具 v2.06<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1745,6 +1745,9 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.06', date: '2026-12-16', items: [
+    '调整：设备数重新从 0 统计（换新设备标记，每台手机重新算一次）'
+  ]},
   { version: 'v2.03', date: '2026-12-15', items: [
     '调整：在用设备数重新从 0 开始统计（换用新计数键），旧设备重新打开会按新计数算起'
   ]},
@@ -7294,15 +7297,15 @@ boot();
 
   /* 设备数重置：旧 devices_v3 不再看，清掉本地缓存，首次加载即新计数 */
   try {
-    if(!localStorage.getItem('lt_dev_reset_v4')){
+    if(!localStorage.getItem('lt_dev_reset_v5')){
       localStorage.removeItem('lt_count_v2');
-      localStorage.setItem('lt_dev_reset_v4', '1');
+      localStorage.setItem('lt_dev_reset_v5', '1');
     }
   } catch(e){}
 
-  getJSON(api('get', 'd4_' + fp)).then(function(mark){
+  getJSON(api('get', 'd5_' + fp)).then(function(mark){
     if(mark) return { isNew: false, n: null };
-    return hit(api('hit', 'd4_' + fp)).then(function(){
+    return hit(api('hit', 'd5_' + fp)).then(function(){
       return hit(api('hit', TOTAL_KEY)).then(function(d){
         return { isNew: true, n: (d && d.value) || 0 };
       });
