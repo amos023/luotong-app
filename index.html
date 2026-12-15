@@ -1327,7 +1327,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.01<br>
+                    满卷时间计算工具 v2.02<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1745,6 +1745,10 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.02', date: '2026-12-15', items: [
+    '修复：车头日期换日——只有夜班（起点 17:00 后或 5:00 前）才跨日，白班一律不换日；换日判断改按本班起点钟点，不再按第一车同排时间对比',
+    '修复：点 × 清空后再点 ↺ 撤销，恢复时间时同时清掉「不参与空位填充」的旧标记（整格撤销与单字段撤销都修了）'
+  ]},
   { version: 'v2.01', date: '2026-12-15', items: [
     '修复：60 头模式下最下面一排「车次/班次」按回车会跳到下一车，现在只失焦',
     '修复：跨午夜（0 点后）接上一车同一位号取错最晚时间、下一车接错起点',
@@ -3653,24 +3657,43 @@ const Sync = {
   },
   dates(fromCar){
     const dfrom = (fromCar === undefined || fromCar === null || isNaN(fromCar)) ? 0 : Math.max(0, Math.min(fromCar|0, CFG.CARS - 1));
+    /* 换日看本班起点（只认手填）：7:00 换日
+       —— 起点在 7:00 前（凌晨班）：≥7:00 的那部分算次日
+       —— 起点在 7:00 后：7:00 到起点钟点之前的那部分算次日（如夜班 7:00~8:39） */
+    let stClock = null;
+    try {
+      if(typeof Scheduler !== 'undefined'){
+        if(Scheduler._startClock !== null && Scheduler._startClock !== undefined && !isNaN(Scheduler._startClock)){
+          stClock = Scheduler._startClock;
+        } else if(typeof Scheduler.shiftStartSec === 'function'){
+          const ss = Scheduler.shiftStartSec();
+          if(ss !== null && ss !== undefined) stClock = ss % CFG.DAY;
+        }
+      }
+    } catch(_e){}
+    /* 只有夜班才跨日：起点在 17:00 之后或凌晨 5:00 之前（截止 8:39）；
+       白班 5:00~16:59（截止当天 20:39）一律不换日。换日点仍是 7:00（0~6:59 算当天，7:00 起算次日） */
+    const isNight = (stClock !== null && stClock !== undefined) && (stClock >= 17 * 3600 || stClock < 5 * 3600);
+    const isNextDate = (cm) => {
+      if(cm === null || cm === undefined) return false;
+      if(!isNight || cm < 420) return false;
+      if(stClock < 5 * 3600) return true;
+      return cm * 60 < stClock;
+    };
     for(let c = dfrom; c < CFG.CARS; c++){
       const v = pref(c);
       let cross = false;
       for(let s = 0; s < CFG.SUBS && !cross; s++){
-        const startEl = $(`start_v0_s${s}_i1`);
-        const startM = startEl ? U.toMins(startEl.value) : null;
-        if(startM === null) continue;
         for(let col = 1; col <= 6; col++){
           const cellEl = $(`start_${v}_s${s}_i${col}`) || $(`time_${v}_s${s}_i${col}`);
           const tv = cellEl ? cellEl.value : '';
           if(tv){
             const cm = U.toMins(tv);
-            if(cm !== null && cm >= 420 && cm < startM){ cross = true; break; }
+            if(isNextDate(cm)){ cross = true; break; }
           }
         }
       }
       const dateEl = $(`date_${v}`);
-      // 以当前模板固定的批次基准日期为准；只有该车时间判断为跨午夜时才加一天。
       const baseDate = getBatchBaseDate(S.tab);
       const targetDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
       if(cross) targetDate.setDate(targetDate.getDate()+1);
@@ -5126,9 +5149,11 @@ const App = {
       if(!el) return;
       el.value = rec.value || '';
       if(rec.field.indexOf('start_') === 0){
-        const hasVal = !!el.value.trim();
+        const hasVal = !!el.value.trim() && U.toSec(el.value) !== null;
         Flags.manualStart(carIdx, sIdx, hasVal);
         Flags.manualClear(carIdx, sIdx, !hasVal);
+        if(hasVal) delete T()['noFill_v' + carIdx + '_s' + sIdx];
+        else T()['noFill_v' + carIdx + '_s' + sIdx] = true;
         Sync.rowToB_F(v, sIdx, true);
       }
       Store.saveDebounced();
@@ -5155,6 +5180,8 @@ const App = {
     refreshManualDots(carIdx, sIdx);
     Flags.manualClear(carIdx, sIdx, false);
     delete T()[fk.autoFill(carIdx, sIdx)];
+    const _rsEl = $(`start_${v}_s${sIdx}_i${colNum}`) || $(`start_${v}_s${sIdx}_i1`);
+    if(_rsEl && U.toSec(String(_rsEl.value || '').trim()) !== null) delete T()['noFill_v' + carIdx + '_s' + sIdx];
     Sync.dates();
     Sync.rowToB_F(v, sIdx, true);
     Store.saveDebounced();
