@@ -1327,7 +1327,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.02<br>
+                    满卷时间计算工具 v2.03<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1745,6 +1745,9 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.03', date: '2026-12-15', items: [
+    '调整：在用设备数重新从 0 开始统计（换用新计数键），旧设备重新打开会按新计数算起'
+  ]},
   { version: 'v2.02', date: '2026-12-15', items: [
     '修复：车头日期换日——只有夜班（起点 17:00 后或 5:00 前）才跨日，白班一律不换日；换日判断改按本班起点钟点，不再按第一车同排时间对比',
     '修复：点 × 清空后再点 ↺ 撤销，恢复时间时同时清掉「不参与空位填充」的旧标记（整格撤销与单字段撤销都修了）'
@@ -7199,7 +7202,7 @@ boot();
   var FEISHU_HOOK = 'https://open.feishu.cn/open-apis/bot/v2/hook/a447e79c-5337-483f-ad98-9f44209cd82b';
   var COUNT_BASE = 'https://abacus.jasoncameron.dev';
   var COUNT_NS = 'luotong-mcool';
-  var TOTAL_KEY = 'devices_v3';
+  var TOTAL_KEY = 'devices_v4';
   var LOCAL_KEY = 'lt_device_v1';
 
   var MODEL_NAMES = {
@@ -7289,9 +7292,17 @@ boot();
   var fp = fingerprint();
   selfFp = fp;
 
-  getJSON(api('get', 'd_' + fp)).then(function(mark){
+  /* 设备数重置：旧 devices_v3 不再看，清掉本地缓存，首次加载即新计数 */
+  try {
+    if(!localStorage.getItem('lt_dev_reset_v4')){
+      localStorage.removeItem('lt_count_v2');
+      localStorage.setItem('lt_dev_reset_v4', '1');
+    }
+  } catch(e){}
+
+  getJSON(api('get', 'd4_' + fp)).then(function(mark){
     if(mark) return { isNew: false, n: null };
-    return hit(api('hit', 'd_' + fp)).then(function(){
+    return hit(api('hit', 'd4_' + fp)).then(function(){
       return hit(api('hit', TOTAL_KEY)).then(function(d){
         return { isNew: true, n: (d && d.value) || 0 };
       });
