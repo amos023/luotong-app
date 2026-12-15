@@ -1327,7 +1327,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.00<br>
+                    满卷时间计算工具 v2.01<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1745,6 +1745,13 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.01', date: '2026-12-15', items: [
+    '修复：60 头模式下最下面一排「车次/班次」按回车会跳到下一车，现在只失焦',
+    '修复：跨午夜（0 点后）接上一车同一位号取错最晚时间、下一车接错起点',
+    '调整：本班起点只看第一车手填的时间，自动算出的格不再参与，起点与截点不再被带偏',
+    '修复：空位填充按时间挑源位号、点时间提示「来自哪一排」在跨午夜时排序不对',
+    '修复：故障位红格点进去没改就离开会去掉红格与提示；只有真的改过时间才自动再加一个工艺时间'
+  ]},
   { version: 'v2.00', date: '2026-12-15', items: [
     '调整：截止点的分界改为夜班 17:00~次日 4:59 算到 8:39，白班 5:00~16:59 算到 20:39',
     '调整：截止判断改成从起点一路累加，不再受日期影响（夜班跨零点也按同一个起点算）',
@@ -2391,7 +2398,6 @@ const U = {
     return (d+1)*CFG.DAY + CFG.SHIFT_840;
   },
   /* 本班唯一截止点：由第一车（上班起点）决定，全表统一使用 */
-  /* 截止点只看第一车起点：6:00~11:59 → 20:39；18:00~次日 5:59 → 次日 8:39 */
   shiftLimit(sec){
     if(sec === null || sec === undefined || isNaN(sec)) return null;
     const d = Math.floor(sec / CFG.DAY);
@@ -3505,7 +3511,8 @@ const TimeTip = {
       if(dir === 'forward' ? (ps > sIdx) : (ps < sIdx)) continue;
       const sec = Scheduler.absSecOf(pe.value);
       if(sec === null) continue;
-      if(up === null || sec > up.sec) up = { sec: sec, label: '本车 第' + (ps + 1) + '排', val: String(pe.value).trim() };
+      const rel = Scheduler.relClock(sec);
+      if(up === null || rel > up.rel) up = { sec: sec, rel: rel, label: '本车 第' + (ps + 1) + '排', val: String(pe.value).trim() };
     }
     if(up){
       showToast('来自 ' + up.label + ' ' + up.val + (dur !== null ? '（工艺 ' + U.fmtTime(dur) + '）' : ''), 'dup');
@@ -3521,8 +3528,9 @@ const TimeTip = {
         if(!pt || !pe) continue;
         if(String(pt.value || '').trim() !== title) continue;
         const sec = Scheduler.absSecOf(pe.value);
-        if(sec !== null && (best === null || sec > best.sec)){
-          best = { sec: sec, label: CFG.CAR_NAMES[c] + ' 第' + (ps + 1) + '排', val: String(pe.value).trim() };
+        const rel = (sec === null) ? null : Scheduler.relClock(sec);
+        if(rel !== null && (best === null || rel > best.rel)){
+          best = { sec: sec, rel: rel, label: CFG.CAR_NAMES[c] + ' 第' + (ps + 1) + '排', val: String(pe.value).trim() };
         }
       }
       if(best){
@@ -3742,19 +3750,58 @@ const Scheduler = {
     clearTimeout(Scheduler._timer);
     Scheduler._timer = setTimeout(() => { Scheduler._timer = null; Scheduler._doUpdate(); }, 180);
   },
-  /* 上班起点 = 第一台有时间的车里最早的那个时间 */
-  shiftStartSec(){
-    for(let c = 0; c < CFG.CARS; c++){
-      let best = null;
-      for(let s = 0; s < CFG.SUBS; s++){
-        const el = $(`start_v${c}_s${s}_i1`);
-        if(!el) continue;
-        const a = Scheduler.absSecOfEl(el);
-        if(a !== null && (best === null || a < best)) best = a;
-      }
-      if(best !== null) return best;
+  /* 上班起点 = 第一台有时间的车里最早的那个时间
+     只用钟点 + 环形最大空档判定，不拿「绝对秒」比大小（跨零点 / 0~7 点手填都不会认错） */
+  startClockOfEl(el){
+    if(!el) return null;
+    if(!String(el.value || '').trim()) return null;
+    const m = String(el.id || '').match(/^start_(v\d+)_s(\d+)_i\d+$/);
+    if(m){
+      const sv = T()[Scheduler.secKey(m[1], m[2])];
+      if(typeof sv === 'number' && !isNaN(sv)) return ((sv % CFG.DAY) + CFG.DAY) % CFG.DAY;
     }
-    return null;
+    if(el.dataset && el.dataset.sec !== undefined && el.dataset.sec !== ''){
+      const ds = Number(el.dataset.sec);
+      if(!isNaN(ds)) return ((ds % CFG.DAY) + CFG.DAY) % CFG.DAY;
+    }
+    const sec = U.toSec(el.value);
+    return sec === null ? null : ((sec % CFG.DAY) + CFG.DAY) % CFG.DAY;
+  },
+  shiftStartSec(){
+    /* 只认「手填的时间」：从有手填时间的第一车起，把这一车的手填钟点放一圈取最早；
+       自动算出来的格子一律不参与（第一车里的自动格也不算起点） */
+    const pick = (onlyManual) => {
+      for(let c = 0; c < CFG.CARS; c++){
+        const clocks = [];
+        for(let s = 0; s < CFG.SUBS; s++){
+          if(onlyManual && !Flags.isManualStart(c, s)) continue;
+          const el = $(`start_v${c}_s${s}_i1`);
+          if(!el) continue;
+          const k = Scheduler.startClockOfEl(el);
+          if(k !== null) clocks.push(k);
+        }
+        if(!clocks.length) continue;
+        if(clocks.length === 1) return clocks[0];
+        clocks.sort((a, b) => a - b);
+        let bestIdx = 0, bestGap = -1;
+        for(let i = 0; i < clocks.length; i++){
+          const next = (i + 1 < clocks.length) ? clocks[i + 1] : clocks[0] + CFG.DAY;
+          const gap = next - clocks[i];
+          if(gap > bestGap){ bestGap = gap; bestIdx = (i + 1) % clocks.length; }
+        }
+        return clocks[bestIdx];
+      }
+      return null;
+    };
+    /* 自动算出来的时间一律不算起点 */
+    return pick(true);
+  },
+  /* 把绝对秒换算成「距本班起点的偏移」，跨零点后的时间比较统一走这里 */
+  relClock(sec){
+    if(sec === null || sec === undefined || isNaN(sec)) return null;
+    const st = Scheduler._startClock;
+    if(st === null || st === undefined) return sec;
+    return ((sec % CFG.DAY) - st + CFG.DAY) % CFG.DAY;
   },
   secKey(v, s){ return 'secstart_' + v + '_s' + s; },
   /* 读一排的精确秒：优先数据里存的秒，其次元素上的 dataset，最后按文字解析 */
@@ -3907,7 +3954,12 @@ const Scheduler = {
           const pse = $(`start_${vPrev}_s${ps}_i1`);
           if(!pse) continue;
           const absSec = Scheduler.absSecOfEl(pse);
-          if(absSec !== null && (prevMaxSec === null || absSec > prevMaxSec)) prevMaxSec = absSec;
+          if(absSec !== null){
+            /* 按「距本班起点的偏移」比最晚，避免跨零点后两套绝对秒打架 */
+            const curRel = Scheduler.relClock(absSec);
+            const prevRel = (prevMaxSec === null) ? null : Scheduler.relClock(prevMaxSec);
+            if(prevRel === null || curRel > prevRel) prevMaxSec = absSec;
+          }
         }
       }
       let cur = prevMaxSec;
@@ -3953,6 +4005,12 @@ const Scheduler = {
           if(pt && pt.value.trim() === _t){ needFix = true; break; }
         }
         if(needFix) needFix = !!String(r.startEl.value || '').trim();
+      }
+      const _fixOkKey = 'fixOk_v' + c + '_s' + r.s;
+      if(needFix){
+        if(T()[_fixOkKey]) needFix = false;   /* 这排点开看过没改就离开：不再标红 */
+      } else if(T()[_fixOkKey]){
+        delete T()[_fixOkKey];               /* 故障状态没了：清掉确认，下次还能再提示 */
       }
       if(r.startEl.classList) r.startEl.classList.toggle('needs-fix', needFix);
       Sync.rowToB_F(pref(c), r.s, true);
@@ -4091,13 +4149,13 @@ const Scheduler = {
         continue;
       }
       const absSec = Scheduler.absSecOf(startEl.value);
-      if(absSec !== null) valid.push({title, absSec, sIdx: s});
+      if(absSec !== null) valid.push({title, absSec, rel: Scheduler.relClock(absSec), sIdx: s});
       else if(!Flags.isManualClear(carIdx, s) && !d['noFill_v' + carIdx + '_s' + s] && !(frozen && d[fk.autoFill(carIdx, s)])) empty.push({sIdx: s});
     }
     if(!empty.length || !valid.length) return;
 
     const nEmpty = empty.length;
-    const byTime = valid.slice().sort((a,b) => a.absSec - b.absSec);   // 时间从早到晚
+    const byTime = valid.slice().sort((a,b) => a.rel - b.rel);   // 时间从早到晚
     const take = Math.min(nEmpty, byTime.length);
     // 1～2 个空位取时间最小的；3～5 个取时间最大的
     const picked = (nEmpty <= 2) ? byTime.slice(0, take) : byTime.slice(byTime.length - take);
@@ -5873,6 +5931,7 @@ const Events = {
     if(role === 'start'){
       el._dirty = true;
       const _c = +el.dataset.car, _s = +el.dataset.s;
+      delete T()['fixOk_v' + _c + '_s' + _s];
       /* 改的是空位填充填进去的排：关掉这台车的空位填充开关，位号停在当前布局 */
       el._wasAutoFill = !!T()[fk.autoFill(_c, _s)] || (fk.autoFillOldTitle(_c, _s) in T());
       if(el._wasAutoFill){
@@ -5944,6 +6003,7 @@ const Events = {
   onTitleInput(el){
     const c = +el.dataset.car, s = +el.dataset.s;
     const v = pref(c);
+    delete T()['fixOk_v' + c + '_s' + s];
     /* 没开空位填充时，改过位号的这一排本轮排到最后算，不抢组首 */
     if(!Flags.emptyFill(c)) Scheduler._tailRow = c + '|' + s;
     T()['freezeFill_v' + c] = true;   /* 手动改过这一车：位号固定，不再被重排 */
@@ -6033,7 +6093,7 @@ const Events = {
     /* 标红的故障位：开关打开时，填的时间会自动再加一个工艺时间后写入 */
     try {
       const fixAddDur = (function(){ try { return localStorage.getItem('luotong_fix_add_dur_v1') === 'on'; } catch(e){ return false; } })();
-      if(fixAddDur && el.classList && el.classList.contains('needs-fix')){
+      if(fixAddDur && el._dirty && el.classList && el.classList.contains('needs-fix')){
         const dEl0 = $('processTime_v0');
         const dur0 = dEl0 ? U.toSec(dEl0.value) : null;
         const base0 = U.toSec(el.value);
@@ -6045,6 +6105,16 @@ const Events = {
         }
       }
     } catch(_e){}
+    /* 红格没改内容就离开：按已确认处理，去掉红格和提示 */
+    if(!el._dirty && el.classList && el.classList.contains('needs-fix')){
+      const _ac = +el.dataset.car, _as = +el.dataset.s;
+      if(!isNaN(_ac) && !isNaN(_as)){
+        T()['fixOk_v' + _ac + '_s' + _as] = true;
+        el.classList.remove('needs-fix');
+        try { Scheduler.applyFixHints(); } catch(_e2){}
+        Store.saveDebounced();
+      }
+    }
 
     const touched = !!el._dirty;
     if(el._dirty){
@@ -7023,7 +7093,9 @@ function handleTfEnter(input){
     .filter(function(m){ return m && m[1] === d.v && m[3] === String(d.i); })
     .map(function(m){ return Number(m[2]); });
   const maxRow = rows.length ? Math.max.apply(null, rows) : -1;
-  const isLastRow = d.s === maxRow;
+  const minRow = rows.length ? Math.min.apply(null, rows) : -1;
+  /* 60头模式（反向）界面上下翻转，视觉最下面那排是 s 最小的那排 */
+  const isLastRow = Reverse.on() ? d.s === minRow : d.s === maxRow;
   if(!raw){
     TF.set(d.v, d.s, d.i, '', '');
     Store.saveDebounced();
