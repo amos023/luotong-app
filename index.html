@@ -1327,7 +1327,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.04<br>
+                    满卷时间计算工具 v2.03<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1745,9 +1745,6 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
-  { version: 'v2.04', date: '2026-12-15', items: [
-    '调整：新设备飞书通知改为每台手机第一次打开就推（计数服务连不上时也推一次），同一台手机之后不再重复推'
-  ]},
   { version: 'v2.03', date: '2026-12-15', items: [
     '调整：在用设备数重新从 0 开始统计（换用新计数键），旧设备重新打开会按新计数算起'
   ]},
@@ -7303,35 +7300,6 @@ boot();
     }
   } catch(e){}
 
-  function sendFeishu(line){
-    if(!FEISHU_HOOK) return;
-    try {
-      fetch(FEISHU_HOOK, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ msg_type: 'text', content: { text: line } })
-      }).catch(function(){});
-    } catch(e){}
-  }
-  /* 每台手机只推一次：本机推过就记下来，之后的打开一律不再推 */
-  var PUSH_KEY = 'lt_feishu_pushed_v1';
-  function localPushed(){
-    try { return !!localStorage.getItem(PUSH_KEY); } catch(e){ return false; }
-  }
-  function markLocalPushed(){
-    try { localStorage.setItem(PUSH_KEY, '1'); } catch(e){}
-  }
-  function pushLine(n){
-    return '用户：' + (model || '未知机型') + ' · Android ' + (osVer || '?')
-         + (n > 0 ? (' · 累计 ' + n + ' 台设备') : '');
-  }
-
-  /* 本机第一次打开先推一次飞书并记下已推；之后无论计数是否正常都不再推 */
-  if(!localPushed()){
-    sendFeishu(pushLine(0));
-    markLocalPushed();
-  }
-
   getJSON(api('get', 'd4_' + fp)).then(function(mark){
     if(mark) return { isNew: false, n: null };
     return hit(api('hit', 'd4_' + fp)).then(function(){
@@ -7348,9 +7316,16 @@ boot();
   }).then(function(st){
     if(st.n > 0){ showUsage(st.n); cacheCount(st.n); } else { showUsage(cachedCount()); }
     if(!st.isNew) return;
-    if(!localPushed()){
-      sendFeishu(pushLine(st.n));
-      markLocalPushed();
+    var line = '用户：' + (model || '未知机型') + ' · Android ' + (osVer || '?')
+             + (st.n > 0 ? (' · 累计 ' + st.n + ' 台设备') : '');
+    if(FEISHU_HOOK){
+      try {
+        fetch(FEISHU_HOOK, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ msg_type: 'text', content: { text: line } })
+        }).catch(function(){});
+      } catch(e){}
     }
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ id: fp, model: model, raw: rawModel, os: osVer })); } catch(e){}
   });
