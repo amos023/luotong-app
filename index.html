@@ -949,17 +949,6 @@ html[data-theme="dark"] .one-car-block .cell input[id^="name_"].needs-fix-note::
 html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup::placeholder{color:#ff8f87!important}
 
 
-/* 车名旁的小红点：这辆车存在车班次重复 */
-.car-title.has-dup{position:relative;padding-right:12px}
-.car-title.has-dup::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px rgba(229,57,53,.15)}
-html[data-theme="dark"] .car-title.has-dup::after{background:#ff7b73;box-shadow:0 0 0 2px rgba(255,123,115,.18)}
-/* 备注框上的跳转按钮：点一下去那一车的那一排 */
-.dup-jump{position:absolute;right:auto;top:0;transform:translateY(-50%);height:18px;padding:0 7px;border-radius:9px;background:#e53935;color:#fff;font-size:11px;line-height:18px;font-weight:700;cursor:pointer;z-index:11;box-shadow:0 1px 3px rgba(0,0,0,.22);user-select:none;white-space:nowrap}
-.dup-jump:active{transform:translateY(-50%) scale(.95)}
-html[data-theme="dark"] .dup-jump{background:#e0574a}
-/* 跳过去以后闪一下 */
-.item-card.dup-jump-hl{outline:2px solid #1677ff;outline-offset:1px;box-shadow:0 0 0 4px rgba(22,119,255,.18)!important}
-html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:0 0 0 4px rgba(77,163,255,.20)!important}
 </style>
 <script id="ui-js" type="text/plain">
 (function(){
@@ -1327,7 +1316,7 @@ html[data-theme="dark"] .item-card.dup-jump-hl{outline-color:#4da3ff;box-shadow:
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.04<br>
+                    满卷时间计算工具 v2.05<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1745,6 +1734,10 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.05', date: '2026-12-16', items: [
+    '调整：车班次重复时去掉车头红点和备注框里的「跳转」按钮，只保留备注框文字提示与标红',
+    '修复：键盘弹出时输入框自动滚动量被反复累加（滚动一跳就滚很远/乱跳）'
+  ]},
   { version: 'v2.04', date: '2026-12-16', items: [
     '调整：设备数重新从 0 统计（换新设备标记，每台手机重新算一次）'
   ]},
@@ -3157,29 +3150,6 @@ const TF = {
       noteEl.setAttribute('placeholder', ph);
       noteEl.setAttribute('title', ph);
     }
-    /* 备注框右下角挂一个「去二车」胶囊：点它跳到重复的那一车同一排 */
-    const card = noteEl.closest ? noteEl.closest('.item-card') : null;
-    if(!card) return;
-    let jump = card.querySelector('.dup-jump');
-    const ok = want && jumpCar >= 0 && rowS !== undefined && rowS !== null && rowS !== '';
-    if(ok){
-      if(!jump){
-        jump = document.createElement('span');
-        jump.className = 'dup-jump';
-        card.appendChild(jump);
-      }
-      jump.textContent = '跳转';
-      /* 按备注框本身定位：垂直居中，水平贴右端内侧，视觉上就在输入框里 */
-      jump.style.top = (noteEl.offsetTop + noteEl.offsetHeight / 2) + 'px';
-      const jw = jump.offsetWidth || 36;
-      jump.style.left = (noteEl.offsetLeft + noteEl.offsetWidth - jw - 5) + 'px';
-      jump.style.right = 'auto';
-      jump.dataset.jumpCar = jumpCar;
-      jump.dataset.jumpS = rowS;
-      jump.dataset.jumpS = rowS;
-    } else if(jump){
-      jump.remove();
-    }
   },
   /* 备注变动后只刷新自己，避免整表重扫 */
   refreshNoteDup(noteEl){
@@ -3262,15 +3232,6 @@ const TF = {
       }
     }
     TF._dupCount = markedCount;
-    /* 车名旁红点：这辆车有重复就亮 */
-    const carDup = Object.create(null);
-    for(const it of cells){ if(mark.has(it.el)) carDup[it.car] = 1; }
-    for(let cc = 0; cc < CFG.CARS; cc++){
-      const blk = document.getElementById('block_' + pref(cc));
-      if(!blk) continue;
-      const ct = blk.querySelector('.car-title');
-      if(ct) ct.classList.toggle('has-dup', !!carDup[cc]);
-    }
     /* 给 toast 用：列出重复组里涉及的所有车，「车班次与一车、二车、三车重复」 */
     TF._dupText = '';
     const firstDupGroup = Object.keys(groups).map(k => groups[k]).filter(a => a.length > 1)[0];
@@ -3311,34 +3272,6 @@ const TF = {
     // 只在重复格数增加时提示一次；没有重复或数量未变则不打扰
     if(n <= prev) return;
     showToast(TF._dupText || '车班次重复', 'dup');
-  },
-  /* 跳到重复的那一车那一排：折叠着先展开，滚过去再闪一下 */
-  jumpToDup(carIdx, sIdx){
-    if(!(carIdx >= 0)) return;
-    const v = pref(carIdx);
-    const blk = document.getElementById('block_' + v);
-    if(!blk) return;
-    if(blk.classList.contains('collapsed')){
-      blk.classList.remove('collapsed');
-      const btn = blk.querySelector('.car-nav .slide-btn.toggle-btn') || blk.querySelector('.toggle-btn');
-      if(btn) btn.textContent = '折叠';
-      try { T()['collapse_' + blk.id] = false; } catch(_e){}
-      try { Store.saveDebounced(); } catch(_e){}
-      try { Layout.adjustCarHeightsThrottled(); } catch(_e){}
-    }
-    const tfEl = document.getElementById('tf_' + v + '_s' + sIdx + '_i1');
-    const card = tfEl && tfEl.closest ? tfEl.closest('.item-card') : null;
-    if(!card) return;
-    const mc = document.getElementById('main_content');
-    if(mc){
-      const r = card.getBoundingClientRect();
-      const cr = mc.getBoundingClientRect();
-      const target = mc.scrollTop + (r.top - cr.top) - (cr.height - r.height) / 2;
-      const maxTop = Math.max(0, mc.scrollHeight - mc.clientHeight);
-      mc.scrollTop = Math.max(0, Math.min(maxTop, target));
-    }
-    card.classList.add('dup-jump-hl');
-    setTimeout(function(){ card.classList.remove('dup-jump-hl'); }, 1800);
   },
   renderAll(){
     const list = document.querySelectorAll('input[id^="tf_"]');
@@ -5788,14 +5721,6 @@ const Events = {
   },
   init(){
     document.addEventListener('click', Events.onClick);
-    /* 备注框上的「去X车」胶囊：跳到重复的那一车 */
-    document.addEventListener('click', function(e){
-      const j = e.target && e.target.closest ? e.target.closest('.dup-jump') : null;
-      if(!j) return;
-      e.preventDefault(); e.stopPropagation();
-      const c = +j.dataset.jumpCar, r = +j.dataset.jumpS;
-      if(typeof TF.jumpToDup === 'function') TF.jumpToDup(c, r);
-    }, true);
     document.addEventListener('input', Events.onInput);
     document.addEventListener('change', Events.onChange);
     document.addEventListener('blur', Events.onBlur, true);
@@ -6261,7 +6186,12 @@ const Events = {
       const bottom = vv ? Math.min(cr.bottom, vv.height + vv.offsetTop) : Math.min(cr.bottom, window.innerHeight);
       const top = Math.max(cr.top, 4);
       if(r.bottom > bottom - 12){
-        c.scrollTop += Math.min(r.bottom - bottom + 18, Math.max(0, c.scrollHeight - c.clientHeight));
+        /* 原来 += Math.min(需要量, 剩余可滚量)：上限写成了“剩余可滚量”，
+           一次能滚过头；而且 += 是累加，多次触发会越滚越远（乱跳）。
+           改成按当前位置算出目标值直接赋值，并夹在可滚范围内 */
+        const maxTop = Math.max(0, c.scrollHeight - c.clientHeight);
+        const to = Math.min(maxTop, c.scrollTop + (r.bottom - bottom + 18));
+        if(to > c.scrollTop) c.scrollTop = to;
       } else if(r.top < top + 4){
         c.scrollTop -= Math.min(top + 4 - r.top, c.scrollTop);
       }
