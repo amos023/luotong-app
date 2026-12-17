@@ -83,7 +83,7 @@ body.keyboard-open .tab-content{scroll-snap-type:y mandatory !important;scroll-b
 .dir-badge{flex:0 0 auto;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;background:#eaf2ff;color:#1768d5;white-space:nowrap;line-height:16px}
 html[data-theme="dark"] .dir-badge{background:#233246;color:#8fc0f0}
 .author-mark{font-size:10.5px;line-height:1;color:#b3b8c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:center;letter-spacing:.2px;user-select:none;-webkit-user-select:none;pointer-events:none;padding:0 6px}
-.car-nav{display:flex;align-items:center;gap:4px;flex:0 0 auto;margin-left:10px}
+.car-nav{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-left:10px}
 .car-nav .slide-btn,.car-header-left .slide-btn{background:#fff;border:1px solid #ccc;border-radius:12px;height:24px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;color:#007aff;font-weight:bold;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.1);user-select:none;flex:0 0 auto;font-size:12px}
 .car-nav .slide-btn.toggle-btn{color:#1c1c1e;border-color:#c2c7d1;background:#fcfcfe;border-radius:12px}
 .car-block.collapsed .car-nav .slide-btn.toggle-btn{color:#ff9500;border-color:#ff9500;background:#fff4e6}
@@ -272,7 +272,7 @@ html.missing-time-highlight .one-car-block .sub-car-row .grid-container .item-ca
 .one-car-block .car-empty-btn{height:24px!important;font-size:14px!important;padding:0 2px!important;margin:0!important;flex:0 0 auto!important;border-radius:6px!important}
 .one-car-block .goto-remark-btn{height:24px!important;font-size:12px!important;padding:0 10px!important;margin:0!important;flex:0 0 auto!important;border-radius:6px!important}
 .one-car-block .car-lock-btn{height:24px!important;font-size:12px!important;padding:0 10px!important;margin:0!important;flex:0 0 auto!important;border-radius:12px!important}
-.one-car-block .car-nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
+.one-car-block .car-nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px}
 .one-car-block .car-nav .slide-btn:not(.toggle-btn){display:inline-flex!important}
 
 .one-car-block .car-header .header-fields{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;margin-left:0;margin-top:4px}
@@ -1316,7 +1316,7 @@ html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup::placeh
                     <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.05<br>
+                    满卷时间计算工具 v2.06<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1734,6 +1734,12 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.06', date: '2026-12-17', items: [
+    '调整：第一车空位填充按钮改为总开关——手动点关时也一起关掉所有车的空位填充；改填充排自动关闭仍只关当前这一车',
+    '调整：车头锁定\/折叠等按钮之间的间距加宽',
+    '调整：自定义批号新加的或再次添加的都排在下拉最上面',
+    '调整：车班次自动跳到下一排时，填完第 6 排会提交并收起键盘，不再停在第 6 排'
+  ]},
   { version: 'v2.05', date: '2026-12-16', items: [
     '调整：车班次重复时去掉车头红点和备注框里的「跳转」按钮，只保留备注框文字提示与标红',
     '修复：键盘弹出时输入框自动滚动量被反复累加（滚动一跳就滚很远/乱跳）'
@@ -4843,9 +4849,12 @@ const App = {
         return;
       }
     }
-    /* 开启：第一车是总开关，点开就全部打开；关闭：只关当前这一车 */
-    if(newVal && carIdx === 0){
-      for(let c = 0; c < CFG.CARS; c++){ Flags.emptyFill(c, true); delete T()['freezeFill_v' + c]; }
+    /* 开启/手动点关：第一车是总开关，点开就全部打开，点关就全部关闭；其它车只动自己（改填充排位号/时间触发的自动关闭不经过这里，不连带其它车） */
+    if(carIdx === 0){
+      for(let c = 0; c < CFG.CARS; c++){
+        Flags.emptyFill(c, newVal);
+        if(newVal) delete T()['freezeFill_v' + c];
+      }
     }
     else {
       Flags.emptyFill(carIdx, newVal);
@@ -5364,7 +5373,8 @@ const Modals = {
     }
     const pt = U.autoFormatDuration(ptRaw);
     const count = $('batchAddCount').value.trim();
-    if(!S.batchOpts.includes(name)) S.batchOpts.push(name);
+    if(!S.batchOpts.includes(name)) S.batchOpts.unshift(name);   /* 新加的排最上面 */
+    else { S.batchOpts = [name].concat(S.batchOpts.filter(x => x !== name)); }   /* 已有：也提到最上面 */
     S.batchDeniers[name] = denier;
     S.batchPT[name] = pt;
     S.batchCounts[name] = count;
@@ -5949,7 +5959,12 @@ const Events = {
       const res = TF.parse(raw);
       if(!res.ok || !res.train || !res.shift) return;     /* 解析不完整就不跳 */
       const nextId = Events.nextRowId('tf', m[1], +m[2]);
-      if(!nextId) return;
+      if(!nextId){
+        /* 最后一排（第 6 排）没有下一排：提交并失焦，不再原地停着 */
+        TF.commit(el);
+        try { el.blur(); } catch(_e){}
+        return;
+      }
       const next = $(nextId);
       if(!next || next.disabled || next.readOnly) return;
       const block = next.closest ? next.closest('.car-block') : null;
