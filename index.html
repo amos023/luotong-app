@@ -1136,7 +1136,7 @@ html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup::placeh
     <div class="reset-text" data-action="open-reset" title="重置数据">重置</div>
     <div class="main-tabs" id="main-tabs"></div>
     <span class="region-hint">模板栏</span>
-        <div class="theme-btn" id="themeBtn" title="切换主题" onclick="window.__ltCycleTheme&&window.__ltCycleTheme()">🌗</div>
+        <div class="theme-btn" id="themeBtn" title="切换主题" onclick="window.__ltCycleTheme&&window.__ltCycleTheme()" style="display:none;">🌗</div>
     <div class="log-btn" data-action="open-log" title="查看更新日志">📋</div>
     <div class="admin-btn-top" data-action="open-login" title="后台管理">⚙️</div>
 </nav>
@@ -1237,6 +1237,14 @@ html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup::placeh
 
                 </div>
                 <div class="admin-section">
+                    <div class="admin-section-title">界面外观</div>
+                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;">
+                        <input type="checkbox" id="settingThemeBtn" style="width:18px;height:18px;">
+                        显示夜间模式按钮
+                    </label>
+                    <p style="font-size:11.5px;color:#94a3b8;margin:9px 0 0;line-height:1.6;">关闭时顶栏不显示 🌗 主题切换按钮，页面沿用当前主题；打开后可以自行切换浅色 / 深色。</p>
+                </div>
+                <div class="admin-section">
                     <div class="admin-section-title">模板显示</div>
                     <div id="tabVisibleList" style="display:flex;flex-direction:column;gap:9px;"></div>
                     <p style="font-size:11.5px;color:#94a3b8;margin:9px 0 0;line-height:1.6;">取消勾选的模板会从顶部隐藏，数据保留不删除；至少要保留一个。</p>
@@ -1313,10 +1321,10 @@ html[data-theme="dark"] .one-car-block .cell input[id^="name_"].note-dup::placeh
                     <button class="admin-btn danger" id="lockToggleBtn" data-action="toggle-lock">🔒 锁定系统</button>
                 </div>
                 </div><div class="admin-footer">
-                    <div id="ltUsage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
+                    <div id="ltUseToday" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.06<br>
+                    满卷时间计算工具 v2.07<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1734,6 +1742,13 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.07', date: '2026-12-19', items: [
+    '修复：第一车打开空位填充时改为逐车递进重算，结果与手动一车一车打开一致，后面几车不再残留上一轮的旧值',
+    '修复：删空时间或点 × 清空后，车头日期没有跟着重算（日期卡在旧值）',
+    '调整：去掉设备登记统计与飞书推送，页面不再上报任何设备信息',
+    '调整：使用次数分「今天」与「累计」两行显示，2 小时内重复打开不重复计',
+    '调整：顶栏夜间模式按钮默认隐藏，后台管理可开关'
+  ]},
   { version: 'v2.06', date: '2026-12-17', items: [
     '调整：第一车空位填充按钮改为总开关——手动点关时也一起关掉所有车的空位填充；改填充排自动关闭仍只关当前这一车',
     '调整：车头锁定\/折叠等按钮之间的间距加宽',
@@ -2598,49 +2613,87 @@ const ViewPos = {
   }
 };
 
-/* 使用次数：每打开一次 +1，1 小时内重复打开不重复计；总数各设备合并统计 */
+/* 使用次数：每打开一次 +1，2 小时内重复打开不重复计
+   页脚显示两行：今天（本机 + 全部）与累计（本机 + 全部）
+   全部次数：服务端 opend_YYYYMMDD（当天）与 opens_v2（累计）
+   本机次数：本地记录，按天分开存，跨天当天从 0 开始 */
 const Usage = {
-  KEY: 'lt_usage_v2',
-  HOUR: 3600000,
-  BASE: 'https://abacus.jasoncameron.dev',
+  KEY: 'lt_usage_v2',              /* 累计本机次数 */
+  DAY_PREFIX: 'lt_usage_day_',     /* 当日本机次数：lt_usage_day_YYYYMMDD */
+  HOUR: 2 * 3600000,               /* 2 小时内重复打开不重复计 */
+    BASE: 'https://abacus.jasoncameron.dev',
   NS: 'luotong-mcool',
-  NAME: 'opens_v2',
-  show(n, local){
+  TOTAL: 'opens_v2',
+  dayKey(d){
+    d = d || new Date();
+    const p = n => (n < 10 ? '0' : '') + n;
+    return '' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  },
+  dayName(){ return 'opend_' + this.dayKey(); },   /* 每日键单独一套 */
+  load(key){
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch(e){ return null; }
+  },
+  save(key, obj){
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch(e){}
+  },
+  showToday(total, local){
+    const el = $('ltUseToday');
+    if(!el) return;
+    const parts = [];
+    if(local > 0) parts.push('本机 ' + local + ' 次');
+    if(total > 0) parts.push('全部 ' + total + ' 次');
+    el.textContent = parts.length ? ('今天：' + parts.join(' · ')) : '';
+  },
+  showTotal(total, local){
     const el = $('ltUseCount');
     if(!el) return;
     const parts = [];
     if(local > 0) parts.push('本机 ' + local + ' 次');
-    if(n > 0) parts.push('全部合计 ' + n + ' 次');
-    el.textContent = parts.length ? ('使用次数：' + parts.join(' · ')) : '';
+    if(total > 0) parts.push('全部 ' + total + ' 次');
+    el.textContent = parts.length ? ('累计：' + parts.join(' · ')) : '';
   },
-  localCount(){
-    try {
-      const d = JSON.parse(localStorage.getItem(this.KEY) || 'null');
-      return (d && typeof d.count === 'number') ? d.count : 0;
-    } catch(e){ return 0; }
+  localToday(){
+    const d = this.load(this.DAY_PREFIX + this.dayKey());
+    return (d && typeof d.count === 'number') ? d.count : 0;
   },
-  read(){
-    return fetch(this.BASE + '/get/' + this.NS + '/' + this.NAME, { cache: 'no-store' })
+  localTotal(){
+    const d = this.load(this.KEY);
+    return (d && typeof d.count === 'number') ? d.count : 0;
+  },
+  fetchValue(url){
+    /* Abacus 的 hit / get 都用 GET 请求 */
+    return fetch(url, { cache: 'no-store' })
       .then(r => r.ok ? r.json() : null)
-      .then(x => { if(x && x.value > 0) Usage.show(x.value, Usage.localCount()); })
-      .catch(function(){});
+      .catch(function(){ return null; });
   },
   bump(){
-    let d = null;
-    try { d = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch(e){}
     const now = Date.now();
-    const isNew = !d || typeof d.count !== 'number' || !d.at || (now - d.at) >= this.HOUR;
+    const dayK = this.DAY_PREFIX + this.dayKey();
+    let day = this.load(dayK);
+    const isNew = !day || typeof day.count !== 'number' || !day.at || (now - day.at) >= this.HOUR;
+    let cum = this.load(this.KEY);
+    if(!cum || typeof cum.count !== 'number') cum = { count: 0 };
     if(isNew){
-      d = { count: ((d && d.count) || 0) + 1, at: now };
-      try { localStorage.setItem(this.KEY, JSON.stringify(d)); } catch(e){}
+      day = { count: ((day && day.count) || 0) + 1, at: now };
+      this.save(dayK, day);
+      cum.count = (cum.count || 0) + 1;
+      this.save(this.KEY, cum);
     }
-    const local = (d && d.count) || 0;
-    const url = this.BASE + '/' + (isNew ? 'hit' : 'get') + '/' + this.NS + '/' + this.NAME;
-    fetch(url, { cache: 'no-store' })
-      .then(r => r.ok ? r.json() : null)
-      .then(x => { Usage.show(x && x.value > 0 ? x.value : 0, local); })
-      .catch(function(){ Usage.show(0, local); });
-    return local;
+    const localDay = (day && day.count) || 0;
+    const localAll = cum.count || 0;
+    const verb = isNew ? 'hit' : 'get';
+    const urlDay = this.BASE + '\/' + verb + '\/' + this.NS + '\/' + this.dayName();
+    const urlAll = this.BASE + '\/' + verb + '\/' + this.NS + '\/' + this.TOTAL;
+    Promise.all([this.fetchValue(urlDay), this.fetchValue(urlAll)]).then(res => {
+      const dv = (res[0] && res[0].value) ? res[0].value : 0;
+      const av = (res[1] && res[1].value) ? res[1].value : 0;
+      Usage.showToday(dv, localDay);
+      Usage.showTotal(av, localAll);
+    }).catch(function(){
+      Usage.showToday(0, localDay);
+      Usage.showTotal(0, localAll);
+    });
+    return localAll;
   }
 };
 
@@ -4849,19 +4902,32 @@ const App = {
         return;
       }
     }
-    /* 开启/手动点关：第一车是总开关，点开就全部打开，点关就全部关闭；其它车只动自己（改填充排位号/时间触发的自动关闭不经过这里，不连带其它车） */
+    /* 第一车是总开关：点开全部打开，点关全部关闭；其它车只动自己
+       （改填充排位号/时间触发的自动关闭不经过这里，不连带其它车）
+
+       全部打开时不能一次算完：一次 updateFrom(0) 会先把 12 车的标记全设上再重算，
+       每台车都在「全场都开着」的状态下被计算，结果和手动一车一车打开不一样
+       （后面几车会残留上一轮的旧值）。
+       改成逐车递进：标记设置与重算交错，一台车一台车来，
+       每台车都在「只有自己开着」的状态下算，效果与手动逐车打开一致。 */
     if(carIdx === 0){
-      for(let c = 0; c < CFG.CARS; c++){
-        Flags.emptyFill(c, newVal);
-        if(newVal) delete T()['freezeFill_v' + c];
+      if(newVal){
+        for(let c = 0; c < CFG.CARS; c++){
+          Flags.emptyFill(c, true);
+          delete T()['freezeFill_v' + c];
+          Scheduler.updateFrom(c);
+        }
+      } else {
+        for(let c = 0; c < CFG.CARS; c++) Flags.emptyFill(c, false);
+        Scheduler.updateFrom(0);
       }
     }
     else {
       Flags.emptyFill(carIdx, newVal);
       if(newVal) delete T()['freezeFill_v' + carIdx];
+      Scheduler.updateFrom(carIdx);
     }
     Renderer.updateEmptySlotBtns();
-    Scheduler.updateFrom(carIdx);
     Store.save();
   },
   gotoRemark(carIdx){
@@ -5164,11 +5230,13 @@ const App = {
     } else {
       [`time_${v}_s${sIdx}_i${colNum}`, `tf_${v}_s${sIdx}_i${colNum}`, `shift_${v}_s${sIdx}_i${colNum}`, `train_${v}_s${sIdx}_i${colNum}`, `name_${v}_s${sIdx}_i${colNum}`].forEach(id => { const el = $(id); if(el) el.value = ''; });
     }
-    Sync.dates();
     try { recountCarCount(carIdx); } catch(e){}
     Store.saveDebounced();
     /* 点 × 清空后：本车不动，从下一车往后重算，让下游知道这一排已经清空 */
     if((carIdx + 1) < CFG.CARS) Scheduler.updateFrom(carIdx + 1);
+    /* 日期要在清空后重算：清空前算的话，用的是旧时间；
+       只刷下一车往后的话，本车日期又不会被更新。 */
+    Sync.dates(0);
     updateTitleCustomMarks();
     if(typeof TF.checkDuplicates === 'function') TF.checkDuplicates();
     refreshManualDots(carIdx, sIdx);   /* 只刷这一排，不全表扫 */
@@ -5601,6 +5669,16 @@ const AdminPanel = {
     bindChk('settingShowDir',             'luotong_show_dir_v1',            'on',   'off');
     bindChk('settingFixAddDur',           'luotong_fix_add_dur_v1',         'on',   'off');
     bindChk('settingTfAutoNext',          'luotong_tf_auto_next_v1',        'on',   'off');
+    /* 夜间模式按钮显示开关：勾选立即生效并落盘 */
+    const tbb = $('settingThemeBtn');
+    if(tbb && !tbb._instantBound){
+      tbb._instantBound = true;
+      tbb.addEventListener('change', () => {
+        try { localStorage.setItem('luotong_theme_btn_v1', tbb.checked ? 'on' : 'off'); } catch(e){}
+        try { if(window.__ltApplyThemeBtn) window.__ltApplyThemeBtn(); } catch(e){}
+        showToast(tbb.checked ? '夜间模式按钮已显示' : '夜间模式按钮已隐藏');
+      });
+    }
     /* 车班次等待毫秒：改完立即存 */
     const msIn = $('settingTfAutoNextMs');
     if(msIn && !msIn._instantBound){
@@ -5633,6 +5711,8 @@ const AdminPanel = {
     const fab = $('settingFixAddDur');
     if(fab) fab.checked = (function(){ try { return localStorage.getItem('luotong_fix_add_dur_v1') === 'on'; } catch(e){ return false; } })();
     $('settingGuideAlways').checked = localStorage.getItem('luotong_guide_always_v1') === 'true';
+    const tbb2 = $('settingThemeBtn');
+    if(tbb2) tbb2.checked = (function(){ try { return localStorage.getItem('luotong_theme_btn_v1') === 'on'; } catch(e){ return false; } })();
     $('newPassword').value = '';
     $('confirmPassword').value = '';
     const btn = $('lockToggleBtn');
@@ -6118,6 +6198,8 @@ const Events = {
       Store.saveDebounced();
       /* 本车不动，但从下一车往后重算：让下游知道这一排已经清空，好把提示标出来 */
       if((+el.dataset.car + 1) < CFG.CARS) Scheduler.updateFrom(+el.dataset.car + 1);
+      /* 删空后重算日期：7 点后的时间删掉了，本车日期要跟着变回基准日期 */
+      Sync.dates(0);
     }
     const wasAutoRow = !!el._wasAutoFill;
     el._wasAutoFill = false;
@@ -7143,143 +7225,6 @@ boot();
 </script>
 
 <script>
-/* 设备登记：上报 机型名称 + 系统版本 + 在用设备数
-   设备按「机型 + 系统版本 + 分辨率 + 时区 + 语言」去重，浏览器与 App 视为同一台
-   FEISHU_HOOK 留空则完全不上报，页面照常用 */
-(function(){
-  var FEISHU_HOOK = 'https://open.feishu.cn/open-apis/bot/v2/hook/a447e79c-5337-483f-ad98-9f44209cd82b';
-  var COUNT_BASE = 'https://abacus.jasoncameron.dev';
-  var COUNT_NS = 'luotong-mcool';
-  var TOTAL_KEY = 'devices_v4';
-  var LOCAL_KEY = 'lt_device_v1';
-
-  var MODEL_NAMES = {
-    'PME110':'OPPO Find X9s Pro','CPH2385':'OPPO A57','CPH2477':'OPPO A58',
-    'CPH2487':'OPPO A1 Pro','CPH2565':'OPPO A78','CPH2529':'OPPO Reno11',
-    'PHK110':'OPPO Reno10','PJD110':'OPPO Find X6','PJZ110':'OPPO Find X8',
-    'PFTM20':'OPPO A57','PGBM10':'OPPO A17','CPH2455':'OPPO A98',
-    'RMX3870':'realme GT Neo5','RMX3630':'realme 10 Pro','RMX3561':'realme GT2',
-    '22081212C':'Redmi K50 至尊版','23113RKC6C':'Redmi K60 至尊版',
-    '23049RAD8C':'Redmi Note 12 Turbo','2312DRA50C':'Redmi 13C',
-    'M2102J20SG':'Redmi K40','SM-S9180':'三星 Galaxy S23 Ultra',
-    'SM-A5460':'三星 Galaxy A54','SM-G9910':'三星 Galaxy S21',
-    'V2241A':'vivo X90','V2227A':'vivo X80','V2312A':'vivo Y100',
-    'ELS-AN00':'HUAWEI P40 Pro','ANA-AN00':'HUAWEI P40',
-    'BVL-AN00':'荣耀 Magic 6','ANY-AN00':'荣耀 80',
-    'ALN-AL80':'HUAWEI Mate 60 Pro','ALN-AL00':'HUAWEI Mate 60 Pro'
-  };
-  var BRAND_RULES = [
-    [/^PME|^CPH|^PJZ|^PJD|^PHK|^PFTM|^PGB|^PGT/i, 'OPPO'],
-    [/^RMX/i, 'realme'],
-    [/^V\d{4}/i, 'vivo'],
-    [/^SM-/i, '三星'],
-    [/^(ELS|ANA|ALN|NOH|JAD|TAS)-/i, 'HUAWEI'],
-    [/^(BVL|ALI|ANY|REA|CRT|ELP)-/i, '荣耀'],
-    [/^(2\d{7}[A-Z]{0,3}|M[12]\d{3})/i, '小米']
-  ];
-  function guessBrand(model){
-    for(var i = 0; i < BRAND_RULES.length; i++){
-      if(BRAND_RULES[i][0].test(model)) return BRAND_RULES[i][1];
-    }
-    return '';
-  }
-  function prettyModel(model){
-    if(!model) return '';
-    var hit = MODEL_NAMES[model.toUpperCase()] || MODEL_NAMES[model];
-    if(hit) return hit;
-    var brand = guessBrand(model);
-    return brand ? (brand + ' ' + model) : model;
-  }
-
-  var ua = navigator.userAgent || '';
-  var m = ua.match(/Android\s+([0-9.]+)[^;]*;\s*([^;)]+?)(?:\s+Build|\)|;)/);
-  var osVer = m ? m[1] : '';
-  var rawModel = m ? m[2].replace(/\bwv\b/g, '').trim() : '';
-  /* 新版 Chrome 会把机型缩减成 "K" 这类无意义值，长度小于 2 视为未知 */
-  if(rawModel && rawModel.length < 2) rawModel = '';
-  var model = prettyModel(rawModel);
-
-  /* 同一台手机的浏览器与 WebView 应当算出同一个串：
-     只用机型、系统版本、物理分辨率（不分横竖）、时区、语言，不掺 Chrome 版本和 wv 标记 */
-  function fingerprint(){
-    /* 只保留三端必然一致的四项：机型、系统主版本、时区、主语言。
-       分辨率、像素比、UA 里的浏览器标识在各入口都不同，不参与去重 */
-    var tz = '';
-    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){}
-    var lang = String(navigator.language || '').split('-')[0].toLowerCase();
-    var osMajor = String(osVer || '').split('.')[0];
-    var modelKey = String(rawModel || '').toLowerCase().replace(/\s+/g, '');
-    var base = [modelKey, osMajor, tz, lang].join('|');
-    var hv = 5381;
-    for(var i = 0; i < base.length; i++) hv = ((hv << 5) + hv + base.charCodeAt(i)) >>> 0;
-    return ('00000000' + hv.toString(16)).slice(-8);
-  }
-
-  var selfFp = '';
-  function showUsage(n){
-    var el = document.getElementById('ltUsage');
-    if(!el) return;
-    var txt = n > 0 ? ('在用 ' + n + ' 台设备') : '';
-    if(selfFp) txt += (txt ? ' · ' : '') + '本机 ' + selfFp;
-    el.textContent = txt;
-  }
-  function cacheCount(n){ try { localStorage.setItem('lt_count_v2', String(n)); } catch(e){} }
-  function cachedCount(){ try { return +localStorage.getItem('lt_count_v2') || 0; } catch(e){ return 0; } }
-  function getJSON(url){
-    return fetch(url, { cache: 'no-store' }).then(function(r){
-      return r.ok ? r.json() : null;
-    }).catch(function(){ return null; });
-  }
-  function hit(url){
-    return fetch(url, { cache: 'no-store' }).then(function(r){
-      return r.ok ? r.json() : null;
-    }).catch(function(){ return null; });
-  }
-  function api(verb, key){ return COUNT_BASE + '/' + verb + '/' + COUNT_NS + '/' + key; }
-
-  var fp = fingerprint();
-  selfFp = fp;
-
-  /* 设备数重置：旧 devices_v3 不再看，清掉本地缓存，首次加载即新计数 */
-  try {
-    if(!localStorage.getItem('lt_dev_reset_v5')){
-      localStorage.removeItem('lt_count_v2');
-      localStorage.setItem('lt_dev_reset_v5', '1');
-    }
-  } catch(e){}
-
-  getJSON(api('get', 'd5_' + fp)).then(function(mark){
-    if(mark) return { isNew: false, n: null };
-    return hit(api('hit', 'd5_' + fp)).then(function(){
-      return hit(api('hit', TOTAL_KEY)).then(function(d){
-        return { isNew: true, n: (d && d.value) || 0 };
-      });
-    });
-  }).then(function(st){
-    if(st.n !== null) return st;
-    return getJSON(api('get', TOTAL_KEY)).then(function(d){
-      st.n = d && d.value;
-      return st;
-    });
-  }).then(function(st){
-    if(st.n > 0){ showUsage(st.n); cacheCount(st.n); } else { showUsage(cachedCount()); }
-    if(!st.isNew) return;
-    var line = '用户：' + (model || '未知机型') + ' · Android ' + (osVer || '?')
-             + (st.n > 0 ? (' · 累计 ' + st.n + ' 台设备') : '');
-    if(FEISHU_HOOK){
-      try {
-        fetch(FEISHU_HOOK, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ msg_type: 'text', content: { text: line } })
-        }).catch(function(){});
-      } catch(e){}
-    }
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ id: fp, model: model, raw: rawModel, os: osVer })); } catch(e){}
-  });
-})();
-</script>
-<script>
 (function(){
   var KEY='lt_theme_mode';
   var MODES=['light','dark'];
@@ -7311,6 +7256,7 @@ boot();
     first=false;
     var b=document.getElementById('themeBtn');
     if(b){ b.textContent = m==='dark' ? '\uD83C\uDF19' : '\u2600\uFE0F'; b.title='主题：'+LABEL[m]; }
+    try{ applyBtnVisible(); }catch(e){}
     syncFrames();
   }
   function setMode(next){
@@ -7325,6 +7271,15 @@ boot();
     setMode(next);
     try{ if(window.showToast) showToast('主题：'+LABEL[next]); }catch(e){}
   };
+  /* 夜间模式按钮是否显示由后台开关控制，默认关闭 */
+  function applyBtnVisible(){
+    var b=document.getElementById('themeBtn');
+    if(!b) return;
+    var on=false;
+    try{ on = localStorage.getItem('luotong_theme_btn_v1') === 'on'; }catch(e){ on=false; }
+    b.style.display = on ? '' : 'none';
+  }
+  window.__ltApplyThemeBtn=applyBtnVisible;
   apply();
   document.addEventListener('DOMContentLoaded',apply);
 })();
