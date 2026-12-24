@@ -1385,7 +1385,7 @@ html[data-theme="dark"] .sw-legend{color:#8b96a6}
                     <div id="ltUseToday" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltUseCount" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
                     <div id="ltStorage" style="font-size:12px;color:#8e8e93;margin-bottom:4px;"></div>
-                    满卷时间计算工具 v2.08<br>
+                    满卷时间计算工具 v2.09<br>
                     © 2026 保留所有权利
                 </div>
             
@@ -1810,6 +1810,11 @@ const CFG = {
 };
 
 const UPDATE_LOGS = [
+  { version: 'v2.09', date: '2026-12-24', items: [
+    '调整：模板「恢复默认」现在把模板名称和 6 排默认位号一起恢复，并修掉换模板后按钮仍只作用于第一个模板的问题',
+    '调整：修改模板名称里的 6 个位号输入框改用数字键盘（不再时数字时拼音）',
+    '修复：位号框按回车改为跳到下一排位号框并全选，最后一排回车收起键盘'
+  ]},
   { version: 'v2.08', date: '2026-12-23', items: [
     '新增：后台「测试」页「台车号预测」开关（默认关）——新台车输入一面后，下一车自动填同一台的另一面（A↔B 互换）；接班第一车与同一台的第二面不预测',
     '新增：修改模板名称弹窗可自定义 6 排默认位号（带「第N排」标识与「恢复默认」），重置内容不再恢复模板名',
@@ -6227,6 +6232,7 @@ const Events = {
       for(let s = 0; s < CFG.SUBS; s++){
         h += '<div class="rt-cell"><span class="rt-row">第' + (s + 1) + '排</span>'
            + '<input type="text" class="modal-input tab-title-inp" data-row="' + s + '" '
+           + 'inputmode="numeric" pattern="[0-9]*" '
            + 'value="' + U.esc(TitleSet.get(idx, s)) + '" autocomplete="off"></div>';
       }
       box.innerHTML = h;
@@ -6235,18 +6241,22 @@ const Events = {
         inp.addEventListener('focus', () => { try { inp.select(); } catch(_e){} });
       });
     }
-    /* 恢复默认：清掉该模板的自定义位号，回到默认位号 */
+    /* 恢复默认：模板名和自定义位号一起恢复成默认 */
     const rst = $('tabTitleResetBtn');
     if(rst && !rst._bound){
       rst._bound = true;
       rst.addEventListener('click', () => {
-        TitleSet.reset(idx);
-        TitleSet.applyAll(idx);
+        const ri = Events._renameIdx;
+        if(ri === undefined || ri === null || ri < 0 || ri >= 4) return;
+        TitleSet.reset(ri);
+        TitleSet.applyAll(ri);
+        S.tabNames[ri] = defaultTabName(ri);
+        Store.saveTabNames();
         Modals.close('renameTabModal');
         Events._renameIdx = null;
         Renderer.initTabs();
         Renderer.updateActiveTab();
-        showToast('已恢复默认位号');
+        showToast('已恢复默认名称和位号');
       });
     }
     Modals.open('renameTabModal');
@@ -6668,6 +6678,18 @@ const Events = {
   onKeyDown(e){
     const t = e.target;
     if(!t) return;
+    /* 默认位号输入框：回车（换行）跳到下一排，最后一排回车收键盘 */
+    if(t.classList && t.classList.contains('tab-title-inp')){
+      if(e.key === 'Enter' || e.keyCode === 13 || e.which === 13){
+        e.preventDefault();
+        const row = +t.dataset.row;
+        const box = $('tabTitleInputs');
+        const nxt = box ? box.querySelector('input.tab-title-inp[data-row="' + (row + 1) + '"]') : null;
+        if(nxt){ try { nxt.focus(); } catch(_e){} }
+        else { try { t.blur(); } catch(_e){} }
+      }
+      return;
+    }
     if(t.id === 'renameTabInput'){
       if(e.key === 'Enter'){ e.preventDefault(); Events.submitRenameTab(); }
       return;
